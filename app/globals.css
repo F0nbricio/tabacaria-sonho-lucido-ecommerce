@@ -1,0 +1,87 @@
+
+@font-face {
+  font-family: 'BroncoLogo';
+  src: url('/fonts/BroncoPersonalUse.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* === BRAND PALETTE START === */
+:root {
+  --brand-dark: #1F2120;
+  --brand-green: #23402F;
+  --brand-gold: #F2A71B;
+  --brand-orange: #F2911B;
+  --brand-sand: #F2D091;
+  --brand-light: #F2F2F2;
+}
+
+html,
+body {
+  background-color: #1F2120 !important;
+  color: #F2F2F2 !important;
+}
+
+/* Barra de rolagem personalizada */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1F2120;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #23402F;
+  border-radius: 9999px;
+  border: 1px solid rgba(242, 208, 145, 0.2);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #F2A71B;
+}
+/* === BRAND PALETTE END === */
+
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
