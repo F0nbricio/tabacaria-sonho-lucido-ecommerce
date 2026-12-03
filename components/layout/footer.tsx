@@ -29,7 +29,10 @@ function FooterConteudo() {
   const [anoAtual, setAnoAtual] = useState(2026)
 
   useEffect(() => {
-    setAnoAtual(new Date().getFullYear())
+    const timer = window.setTimeout(() => {
+      setAnoAtual(new Date().getFullYear())
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [])
 
   // Não exibe o rodapé da vitrine dentro do Painel Admin
@@ -64,6 +67,7 @@ function FooterConteudo() {
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-3 group">
               <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-[#F2A71B] bg-white shadow-md">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/logo-sonho-lucido.jpg"
                   alt="Tabacaria Sonho Lúcido"

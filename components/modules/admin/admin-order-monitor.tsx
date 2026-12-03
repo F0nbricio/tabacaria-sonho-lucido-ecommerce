@@ -121,16 +121,14 @@ function ConteudoMonitorInterno() {
     if (typeof window === 'undefined') return
 
     const somSalvo = window.localStorage.getItem(STORAGE_SOM_ATIVO)
-    if (somSalvo !== null) setSomAtivo(somSalvo === 'true')
-
     const lembreteSalvo = window.localStorage.getItem(STORAGE_LEMBRETE_45S)
-    if (lembreteSalvo !== null) setLembrete45sAtivo(lembreteSalvo === 'true')
-
-    if ('Notification' in window) {
-      setPermissaoNotificacao(window.Notification.permission)
-    } else {
-      setPermissaoNotificacao('unsupported')
-    }
+    const permAtual: NotificationPermission | 'unsupported' =
+      'Notification' in window ? window.Notification.permission : 'unsupported'
+    const timerPrefs = window.setTimeout(() => {
+      if (somSalvo !== null) setSomAtivo(somSalvo === 'true')
+      if (lembreteSalvo !== null) setLembrete45sAtivo(lembreteSalvo === 'true')
+      setPermissaoNotificacao(permAtual)
+    }, 0)
 
     const tentarDesbloquearNoPrimeiroClique = async () => {
       const ok = await desbloquearAudioCampainha()
@@ -145,6 +143,7 @@ function ConteudoMonitorInterno() {
     window.addEventListener('keydown', tentarDesbloquearNoPrimeiroClique)
 
     return () => {
+      window.clearTimeout(timerPrefs)
       window.removeEventListener('pointerdown', tentarDesbloquearNoPrimeiroClique)
       window.removeEventListener('keydown', tentarDesbloquearNoPrimeiroClique)
     }
@@ -280,7 +279,9 @@ function ConteudoMonitorInterno() {
   }, [processarMudancasPedidos])
 
   useEffect(() => {
-    sincronizarPedidos()
+    const timerSyncInicial = window.setTimeout(() => {
+      void sincronizarPedidos()
+    }, 0)
 
     const intervalId = window.setInterval(() => {
       sincronizarPedidos()
@@ -299,6 +300,7 @@ function ConteudoMonitorInterno() {
       .subscribe()
 
     return () => {
+      window.clearTimeout(timerSyncInicial)
       window.clearInterval(intervalId)
       supabase.removeChannel(channel)
     }

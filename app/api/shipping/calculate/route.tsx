@@ -139,7 +139,8 @@ async function cotar99Entrega(
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const { cepDestino, itens }: { cepDestino: string; itens?: ItemFrete[] } = body
+    const { cepDestino, itens: _itens }: { cepDestino: string; itens?: ItemFrete[] } = body
+    void _itens
 
     const cepLimpo = cepDestino ? cepDestino.replace(/\D/g, '') : ''
 

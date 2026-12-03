@@ -253,7 +253,7 @@ export function PromotionsClient({
             <h3 className="text-base font-extrabold text-[#F2F2F2]">Criar Nova Promoção</h3>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase">
+              <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-1">
                 Título da Promoção
               </label>
               <input
@@ -263,11 +263,11 @@ export function PromotionsClient({
                 onChange={(e) => setTitulo(e.target.value)}
                 placeholder="Ex: Leve 3 Pague 2"
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="components-modules-admin-promotions-client-campo-1" name="components-modules-admin-promotions-client-campo-1"/>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase">
+              <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-2">
                 Descrição do Banner
               </label>
               <textarea
@@ -276,18 +276,18 @@ export function PromotionsClient({
                 onChange={(e) => setDescricao(e.target.value)}
                 placeholder="Ex: Adicione 3 produtos e o menor valor sai grátis!"
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 p-3 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="components-modules-admin-promotions-client-campo-2" name="components-modules-admin-promotions-client-campo-2"/>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase">
+              <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-4">
                 Tipo de Desconto
               </label>
               <select
                 value={tipo}
                 onChange={(e) => setTipo(e.target.value as Promocao['tipo'])}
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              >
+               id="components-modules-admin-promotions-client-campo-3" name="components-modules-admin-promotions-client-campo-3">
                 <option value="leve_x_pague_y">Leve X, Pague Y (Item mais barato grátis)</option>
                 <option value="desconto_porcentagem">Desconto Percentual (% no total)</option>
                 <option value="desconto_fixo">Desconto Fixo (R$ no total)</option>
@@ -298,7 +298,7 @@ export function PromotionsClient({
             {tipo === 'leve_x_pague_y' ? (
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase">
+                  <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-5">
                     Compre (Qtd)
                   </label>
                   <input
@@ -307,10 +307,10 @@ export function PromotionsClient({
                     value={compreQtd}
                     onChange={(e) => setCompreQtd(parseInt(e.target.value) || 2)}
                     className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                  />
+                   id="components-modules-admin-promotions-client-campo-4" name="components-modules-admin-promotions-client-campo-4"/>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase">
+                  <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-6">
                     Pague (Qtd)
                   </label>
                   <input
@@ -319,12 +319,12 @@ export function PromotionsClient({
                     value={pagueQtd}
                     onChange={(e) => setPagueQtd(parseInt(e.target.value) || 1)}
                     className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                  />
+                   id="components-modules-admin-promotions-client-campo-5" name="components-modules-admin-promotions-client-campo-5"/>
                 </div>
               </div>
             ) : (
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase">
+                <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-6">
                   Valor do Desconto {tipo === 'desconto_porcentagem' ? '(%)' : '(R$)'}
                 </label>
                 <input
@@ -334,7 +334,7 @@ export function PromotionsClient({
                   value={descontoValor}
                   onChange={(e) => setDescontoValor(parseFloat(e.target.value) || 0)}
                   className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="components-modules-admin-promotions-client-campo-6" name="components-modules-admin-promotions-client-campo-6"/>
               </div>
             )}
 

@@ -241,8 +241,16 @@ export default function AdminOrdersPage() {
   }, [])
 
   useEffect(() => {
-    fetch('/api/orders/expire-pix', { method: 'POST' }).catch(() => {})
-    carregarPedidos()
+    let ativo = true
+    const timer = window.setTimeout(() => {
+      if (!ativo) return
+      fetch('/api/orders/expire-pix', { method: 'POST' }).catch(() => {})
+      void carregarPedidos()
+    }, 0)
+    return () => {
+      ativo = false
+      window.clearTimeout(timer)
+    }
   }, [carregarPedidos])
 
   const handleAlterarStatus = async (pedidoId: string, novoStatus: string) => {
@@ -466,7 +474,7 @@ export default function AdminOrdersPage() {
                       disabled={atualizandoId === pedido.id}
                       onChange={(e) => handleAlterarStatus(pedido.id, e.target.value)}
                       className="rounded-xl border border-[#F2A71B]/50 bg-[#1F2120] px-3.5 py-2 text-xs font-extrabold text-[#F2A71B] outline-none focus:border-[#F2A71B] cursor-pointer"
-                    >
+                     id="app-admin-orders-page-campo-1" name="app-admin-orders-page-campo-1">
                       <option value="aguardando_pagamento">Aguardando Pagamento</option>
                       <option value="pago">Pago (Aguardando Separação)</option>
                       <option value="confirmado">Confirmado</option>
@@ -670,7 +678,7 @@ export default function AdminOrdersPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#F2D091]/85">
+              <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#F2D091]/85" htmlFor="app-admin-orders-page-campo-2">
                 Escolha o Aplicativo para Coleta
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -707,7 +715,7 @@ export default function AdminOrdersPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-admin-orders-page-campo-2">
                 Instruções para o Entregador na Coleta
               </label>
               <input
@@ -717,7 +725,7 @@ export default function AdminOrdersPage() {
                 onChange={(e) => setObservacoesColeta(e.target.value)}
                 placeholder="Ex.: Retirar no balcão principal, pacote lacrado"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#181A19] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-admin-orders-page-campo-2" name="app-admin-orders-page-campo-2"/>
             </div>
 
             {erroModalDespacho && (

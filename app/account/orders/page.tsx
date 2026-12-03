@@ -1,5 +1,7 @@
+/* eslint-disable @next/next/no-img-element */
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { criarClienteSupabase } from '@/lib/supabase/client'
@@ -85,6 +87,7 @@ const PAGAMENTO_LABEL: Record<string, string> = {
 }
 
 export default function OrdersPage() {
+  const router = useRouter()
   const [pedidos, setPedidos] = useState<PedidoCliente[]>([])
   const [carregando, setCarregando] = useState(true)
 
@@ -97,7 +100,7 @@ export default function OrdersPage() {
       } = await supabase.auth.getUser()
 
       if (!user) {
-        window.location.href = '/auth/login?redirectTo=/account/orders'
+        router.push('/auth/login?redirectTo=/account/orders')
         return
       }
 
@@ -137,7 +140,7 @@ export default function OrdersPage() {
     }
 
     buscarPedidos()
-  }, [])
+  }, [router])
 
   if (carregando) {
     return (

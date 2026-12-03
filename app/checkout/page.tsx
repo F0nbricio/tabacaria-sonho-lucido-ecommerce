@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 'use client'
 
 import { verificarExpedienteLoja } from '@/lib/horario-loja'
@@ -290,13 +291,17 @@ export default function CheckoutPage() {
   const [linkRastreioCopiado, setLinkRastreioCopiado] = useState(false)
 
   useEffect(() => {
-    setMontado(true)
+    const tMontado = window.setTimeout(() => setMontado(true), 0)
+    const cleanupTimer = () => window.clearTimeout(tMontado)
     if (typeof window !== 'undefined' && !window.MercadoPago && !document.getElementById('mp-sdk-v2')) {
       const script = document.createElement('script')
       script.id = 'mp-sdk-v2'
       script.src = 'https://sdk.mercadopago.com/js/v2'
       script.async = true
       document.body.appendChild(script)
+    }
+    return () => {
+      cleanupTimer()
     }
   }, [])
 
@@ -931,7 +936,7 @@ export default function CheckoutPage() {
                       : urlPublicaPedido
                   }
                   className="w-full bg-transparent text-[11px] font-mono text-[#F2F2F2]/85 outline-none"
-                />
+                 id="app-checkout-page-campo-1" name="app-checkout-page-campo-1"/>
                 <button
                   type="button"
                   onClick={handleCopiarLinkRastreio}
@@ -966,7 +971,7 @@ export default function CheckoutPage() {
                   readOnly
                   value={pedidoCriado.codigoPix}
                   className="w-full bg-transparent text-[11px] text-[#F2F2F2]/80 outline-none"
-                />
+                 id="app-checkout-page-campo-2" name="app-checkout-page-campo-2"/>
                 <button
                   type="button"
                   onClick={handleCopiarPix}
@@ -1015,7 +1020,7 @@ export default function CheckoutPage() {
                     readOnly
                     value={pedidoCriado.linhaDigitavelBoleto}
                     className="w-full bg-transparent text-[11px] font-mono text-[#F2F2F2]/90 outline-none"
-                  />
+                   id="app-checkout-page-campo-3" name="app-checkout-page-campo-3"/>
                   <button
                     type="button"
                     onClick={handleCopiarBoleto}
@@ -1170,7 +1175,7 @@ export default function CheckoutPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Nome Completo *</label>
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-5">Nome Completo *</label>
                 <input
                   type="text"
                   required
@@ -1178,11 +1183,11 @@ export default function CheckoutPage() {
                   onChange={(e) => setNomeCompleto(e.target.value)}
                   placeholder="Seu nome completo"
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-1" name="app-checkout-page-campo-1"/>
               </div>
 
               <div className="sm:col-span-2 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80 flex items-center gap-1.5">
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80 flex items-center gap-1.5" htmlFor="app-checkout-page-campo-6">
                   <Mail className="h-3 w-3 text-[#F2A71B]" /> E-mail para Comprovante & Rastreio *
                 </label>
                 <input
@@ -1195,11 +1200,11 @@ export default function CheckoutPage() {
                   className={`w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B] ${
                     userId ? 'opacity-75 cursor-not-allowed' : ''
                   }`}
-                />
+                 id="app-checkout-page-campo-2" name="app-checkout-page-campo-2"/>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-7">
                   CPF (Validação +18) *
                 </label>
                 <input
@@ -1210,7 +1215,7 @@ export default function CheckoutPage() {
                   onChange={(e) => handleCpfChange(e.target.value)}
                   placeholder="000.000.000-00"
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-3" name="app-checkout-page-campo-3"/>
                 {validandoCpf && (
                   <p className="text-[10px] text-[#F2A71B] flex items-center gap-1 pt-0.5">
                     <Loader2 className="h-3 w-3 animate-spin" /> Verificando CPF...
@@ -1233,7 +1238,7 @@ export default function CheckoutPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Telefone / WhatsApp *</label>
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-8">Telefone / WhatsApp *</label>
                 <input
                   type="text"
                   required
@@ -1242,7 +1247,7 @@ export default function CheckoutPage() {
                   onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
                   placeholder="(31) 99999-9999"
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-4" name="app-checkout-page-campo-4"/>
               </div>
             </div>
           </div>
@@ -1261,7 +1266,7 @@ export default function CheckoutPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
               <div className="sm:col-span-2 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-9">
                   CEP * {buscandoFrete && '(Cotando...)'}
                 </label>
                 <input
@@ -1272,11 +1277,11 @@ export default function CheckoutPage() {
                   onChange={(e) => handleCepChange(e.target.value)}
                   placeholder="00000-000"
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-5" name="app-checkout-page-campo-5"/>
               </div>
 
               <div className="sm:col-span-4 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Logradouro / Rua *</label>
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-10">Logradouro / Rua *</label>
                 <input
                   type="text"
                   required={!isRetiradaLoja}
@@ -1284,11 +1289,11 @@ export default function CheckoutPage() {
                   onChange={(e) => setLogradouro(e.target.value)}
                   placeholder="Rua, Avenida..."
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-6" name="app-checkout-page-campo-6"/>
               </div>
 
               <div className="sm:col-span-2 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Número *</label>
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-11">Número *</label>
                 <input
                   type="text"
                   required={!isRetiradaLoja}
@@ -1296,22 +1301,22 @@ export default function CheckoutPage() {
                   onChange={(e) => setNumero(e.target.value)}
                   placeholder="123"
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-7" name="app-checkout-page-campo-7"/>
               </div>
 
               <div className="sm:col-span-4 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Complemento</label>
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-12">Complemento</label>
                 <input
                   type="text"
                   value={complemento}
                   onChange={(e) => setComplemento(e.target.value)}
                   placeholder="Apto, Bloco, Referência..."
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-8" name="app-checkout-page-campo-8"/>
               </div>
 
               <div className="sm:col-span-2 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Bairro *</label>
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-14">Bairro *</label>
                 <input
                   type="text"
                   required={!isRetiradaLoja}
@@ -1319,11 +1324,11 @@ export default function CheckoutPage() {
                   onChange={(e) => setBairro(e.target.value)}
                   placeholder="Bairro"
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-9" name="app-checkout-page-campo-9"/>
               </div>
 
               <div className="sm:col-span-3 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Cidade *</label>
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-15">Cidade *</label>
                 <input
                   type="text"
                   required={!isRetiradaLoja}
@@ -1331,11 +1336,11 @@ export default function CheckoutPage() {
                   onChange={(e) => setCidade(e.target.value)}
                   placeholder="Cidade"
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-10" name="app-checkout-page-campo-10"/>
               </div>
 
               <div className="sm:col-span-1 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">UF *</label>
+                <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-15">UF *</label>
                 <input
                   type="text"
                   required={!isRetiradaLoja}
@@ -1344,7 +1349,7 @@ export default function CheckoutPage() {
                   onChange={(e) => setEstado(e.target.value.toUpperCase())}
                   placeholder="MG"
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] uppercase outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-checkout-page-campo-11" name="app-checkout-page-campo-11"/>
               </div>
             </div>
 
@@ -1503,7 +1508,7 @@ export default function CheckoutPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div className="sm:col-span-4 space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Número do Cartão *</label>
+                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-16">Número do Cartão *</label>
                     <input
                       type="text"
                       maxLength={19}
@@ -1518,20 +1523,20 @@ export default function CheckoutPage() {
                       }
                       placeholder="0000 0000 0000 0000"
                       className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                    />
+                     id="app-checkout-page-campo-12" name="app-checkout-page-campo-12"/>
                   </div>
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Nome no Cartão *</label>
+                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-18">Nome no Cartão *</label>
                     <input
                       type="text"
                       value={nomeCartao}
                       onChange={(e) => setNomeCartao(e.target.value.toUpperCase())}
                       placeholder="COMO IMPRESSO NO CARTÃO"
                       className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                    />
+                     id="app-checkout-page-campo-13" name="app-checkout-page-campo-13"/>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Validade *</label>
+                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-19">Validade *</label>
                     <input
                       type="text"
                       maxLength={5}
@@ -1546,10 +1551,10 @@ export default function CheckoutPage() {
                       }
                       placeholder="MM/AA"
                       className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                    />
+                     id="app-checkout-page-campo-14" name="app-checkout-page-campo-14"/>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">CVV *</label>
+                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-20">CVV *</label>
                     <input
                       type="text"
                       maxLength={4}
@@ -1557,15 +1562,15 @@ export default function CheckoutPage() {
                       onChange={(e) => setCvvCartao(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="123"
                       className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                    />
+                     id="app-checkout-page-campo-15" name="app-checkout-page-campo-15"/>
                   </div>
                   <div className="sm:col-span-4 space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Parcelamento</label>
+                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-checkout-page-campo-20">Parcelamento</label>
                     <select
                       value={parcelasCartao}
                       onChange={(e) => setParcelasCartao(e.target.value)}
                       className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                    >
+                     id="app-checkout-page-campo-16" name="app-checkout-page-campo-16">
                       <option value="1">1x de R$ {valorTotal.toFixed(2)} sem juros</option>
                       <option value="2">2x de R$ {(valorTotal / 2).toFixed(2)} sem juros</option>
                       <option value="3">3x de R$ {(valorTotal / 3).toFixed(2)} sem juros</option>
@@ -1646,7 +1651,7 @@ export default function CheckoutPage() {
                   checked={salvarPreferenciasConta}
                   onChange={(e) => setSalvarPreferenciasConta(e.target.checked)}
                   className="mt-0.5 h-4 w-4 accent-[#F2911B]"
-                />
+                 id="app-checkout-page-campo-17" name="app-checkout-page-campo-17"/>
                 <span className="text-[11px] leading-relaxed text-[#F2D091]/80">
                   Salvar meus dados, endereço e forma de pagamento na minha conta para próximas compras.
                 </span>
@@ -1663,7 +1668,7 @@ export default function CheckoutPage() {
                 checked={aceiteMaioridade}
                 onChange={(e) => setAceiteMaioridade(e.target.checked)}
                 className="mt-0.5 h-4 w-4 accent-[#F2911B]"
-              />
+               id="app-checkout-page-campo-18" name="app-checkout-page-campo-18"/>
               <span className="text-[11px] leading-relaxed text-[#F2D091]/85">
                 Declaro ter <strong>18 anos ou mais</strong> e concordo com os termos de compra e verificação na entrega.
               </span>

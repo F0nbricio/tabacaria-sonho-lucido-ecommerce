@@ -55,7 +55,7 @@ export default function ModalPix({
         </div>
 
         <div className="space-y-2">
-          <label className="block text-[11px] font-semibold text-[#F2D091]/80 uppercase">
+          <label className="block text-[11px] font-semibold text-[#F2D091]/80 uppercase" htmlFor="components-modules-modalpix-campo-1">
             Código Copia e Cola
           </label>
           <div className="flex items-center gap-2 rounded-xl bg-[#1F2120] border border-[#F2D091]/15 p-2">
@@ -64,7 +64,7 @@ export default function ModalPix({
               readOnly
               value={copiaECola}
               className="w-full bg-transparent text-xs text-[#F2F2F2]/90 font-mono outline-none px-2 truncate"
-            />
+             id="components-modules-modalpix-campo-1" name="components-modules-modalpix-campo-1"/>
             <button
               type="button"
               onClick={onCopiar}

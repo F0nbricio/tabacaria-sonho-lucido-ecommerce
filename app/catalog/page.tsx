@@ -43,7 +43,10 @@ function CatalogoConteudo() {
   const [categoriaSelecionada, setCategoriaSelecionada] = useState('todas')
   const [busca, setBusca] = useState(buscaInicialUrl)
   useEffect(() => {
-    setBusca(buscaInicialUrl)
+    const timer = window.setTimeout(() => {
+      setBusca(buscaInicialUrl)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [buscaInicialUrl])
   const [menuMobileAberto, setMenuMobileAberto] = useState(false)
 
@@ -146,7 +149,7 @@ function CatalogoConteudo() {
         >
           <div className="sticky top-24 space-y-6 rounded-2xl border border-[#F2D091]/15 bg-[#23402F]/95 p-5 backdrop-blur-md">
             <div className="space-y-2">
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#F2D091]/80">
+              <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#F2D091]/80" htmlFor="app-catalog-page-campo-1">
                 Buscar no Catálogo
               </label>
               <div className="relative">
@@ -156,7 +159,7 @@ function CatalogoConteudo() {
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
                   className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] py-2.5 pl-9 pr-4 text-xs text-[#F2F2F2] placeholder-[#F2D091]/45 outline-none transition-colors focus:border-[#F2A71B]"
-                />
+                 id="app-catalog-page-campo-1" name="app-catalog-page-campo-1"/>
                 <Search className="absolute left-3 top-3 h-4 w-4 text-[#F2D091]/65" />
               </div>
             </div>

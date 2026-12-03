@@ -40,11 +40,17 @@ function NavbarContent() {
   const abrirCarrinho = useCartStore((state) => state.abrirCarrinho)
 
   useEffect(() => {
-    setHidratado(true)
+    const timer = window.setTimeout(() => {
+      setHidratado(true)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {
-    setTermoBusca(termoUrl)
+    const timer = window.setTimeout(() => {
+      setTermoBusca(termoUrl)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [termoUrl])
 
   useEffect(() => {
@@ -134,6 +140,7 @@ function NavbarContent() {
           {/* Logo e Tipografia Oficial */}
           <Link href="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 shrink-0 group">
             <div className="relative h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 shrink-0 overflow-hidden rounded-full border-2 border-[#F2A71B] bg-white shadow-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo-sonho-lucido.jpg"
                 alt="Tabacaria Sonho Lúcido"
@@ -184,7 +191,7 @@ function NavbarContent() {
                   placeholder="Buscar Smoking, RAW, Clipper, Bem Bolado..."
                   aria-label="Buscar produtos ou marcas"
                   className="w-full rounded-xl border border-[#F2D091]/20 bg-[#181A19] py-2.5 pl-10 pr-16 text-xs text-[#F2F2F2] placeholder-[#F2D091]/50 outline-none focus:border-[#F2A71B] transition-colors"
-                />
+                 id="components-layout-navbar-campo-1" name="components-layout-navbar-campo-1"/>
                 {termoBusca && (
                   <button
                     type="button"
@@ -351,7 +358,7 @@ function NavbarContent() {
                 placeholder="Buscar Smoking, RAW, Clipper, Bem Bolado..."
                 aria-label="Buscar produtos ou marcas"
                 className="w-full rounded-xl border border-[#F2D091]/20 bg-[#1F2120] py-2 pl-9 pr-14 text-xs text-[#F2F2F2] placeholder-[#F2D091]/50 outline-none focus:border-[#F2A71B]"
-              />
+               id="components-layout-navbar-campo-2" name="components-layout-navbar-campo-2"/>
               <button
                 type="submit"
                 className="absolute right-1.5 rounded-lg bg-[#F2911B] px-2.5 py-1 text-[10px] font-extrabold uppercase text-[#1F2120]"

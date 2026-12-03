@@ -57,7 +57,7 @@ export function OrderStatusSelect({ pedidoId, statusAtual }: OrderStatusSelectPr
         onChange={(e) => handleAlterarStatus(e.target.value)}
         disabled={atualizando}
         className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold focus:outline-none transition-all ${statusInfo.color}`}
-      >
+       id="components-modules-admin-order-status-select-campo-1" name="components-modules-admin-order-status-select-campo-1">
         {OPCOES_STATUS.map((opcao) => (
           <option key={opcao.value} value={opcao.value} className="bg-[#23402F] text-[#F2F2F2] font-normal">
             {opcao.label}

@@ -199,9 +199,12 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
 
   useEffect(() => {
     if (categoriasIniciais && categoriasIniciais.length > 0) {
-      setCategorias(ordenarCategoriasForm(categoriasIniciais))
-      setCarregandoCategorias(false)
-      return
+      const ordenadas = ordenarCategoriasForm(categoriasIniciais)
+      const timerCat = window.setTimeout(() => {
+        setCategorias(ordenadas)
+        setCarregandoCategorias(false)
+      }, 0)
+      return () => window.clearTimeout(timerCat)
     }
     let montado = true
     async function carregarCategorias() {
@@ -234,7 +237,7 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
     return () => {
       montado = false
     }
-  }, [])
+  }, [categoriasIniciais])
 
   const handleToggleCategoria = (catId: string) => {
     setCategoriasSelecionadas((prev) =>
@@ -472,7 +475,7 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
               .eq('id', v.id)
 
             if (errVar && (errVar.message?.includes('cor_hex') || errVar.message?.includes('column'))) {
-              const { cor_hex: _corHexIgnorada, ...payloadSemHex } = payloadVariacao
+              const { ...payloadSemHex } = payloadVariacao
               const fallback = await supabase
                 .from('variacoes_produto')
                 .update(payloadSemHex)
@@ -486,7 +489,7 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
               .insert(payloadVariacao)
 
             if (errVar && (errVar.message?.includes('cor_hex') || errVar.message?.includes('column'))) {
-              const { cor_hex: _corHexIgnorada, ...payloadSemHex } = payloadVariacao
+              const { ...payloadSemHex } = payloadVariacao
               const fallback = await supabase
                 .from('variacoes_produto')
                 .insert(payloadSemHex)
@@ -539,14 +542,14 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
               checked={ativo}
               onChange={(e) => setAtivo(e.target.checked)}
               className="h-4 w-4 accent-[#F2A71B] rounded"
-            />
+             id="components-modules-admin-product-form-campo-1" name="components-modules-admin-product-form-campo-1"/>
             <span className="text-xs font-semibold text-[#F2F2F2]/90">Produto Ativo na Loja</span>
           </label>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#F2D091]/80 uppercase">
+            <label className="text-xs font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-product-form-campo-2">
               Nome do Produto
             </label>
             <input
@@ -556,25 +559,25 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
               onChange={(e) => handleGerarSlug(e.target.value)}
               className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
               placeholder="Ex: Isqueiro Clipper Colecionável"
-            />
+             id="components-modules-admin-product-form-campo-2" name="components-modules-admin-product-form-campo-2"/>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#F2D091]/80 uppercase">Marca</label>
+            <label className="text-xs font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-product-form-campo-4">Marca</label>
             <input
               type="text"
               value={marca}
               onChange={(e) => setMarca(e.target.value)}
               className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
               placeholder="Ex: Clipper, Zippo, RAW"
-            />
+             id="components-modules-admin-product-form-campo-3" name="components-modules-admin-product-form-campo-3"/>
           </div>
         </div>
 
         {/* Seções / Categorias da Vitrine (Múltipla Escolha) */}
         <div className="space-y-2.5 rounded-xl bg-[#1F2120]/75 border border-[#F2D091]/15 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="text-xs font-bold text-[#F2D091]/90 uppercase flex items-center gap-1.5">
+            <label className="text-xs font-bold text-[#F2D091]/90 uppercase flex items-center gap-1.5" htmlFor="components-modules-admin-product-form-campo-4">
               <Tags className="h-3.5 w-3.5 text-[#F2A71B]" /> Seções / Categorias da Vitrine
             </label>
             <span className="text-[11px] font-semibold text-[#F2A71B]">
@@ -622,7 +625,7 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-[#F2D091]/80 uppercase">
+          <label className="text-xs font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-product-form-campo-5">
             Slug (URL gerada automaticamente)
           </label>
           <input
@@ -631,18 +634,18 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             className="w-full rounded-xl bg-[#1F2120]/70 border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2D091]/80 font-mono outline-none focus:border-[#F2A71B]"
-          />
+           id="components-modules-admin-product-form-campo-4" name="components-modules-admin-product-form-campo-4"/>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-[#F2D091]/80 uppercase">Descrição</label>
+          <label className="text-xs font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-product-form-campo-6">Descrição</label>
           <textarea
             rows={3}
             value={descricao}
             onChange={(e) => setDescricao(e.target.value)}
             className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 p-4 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
             placeholder="Detalhes sobre o material, chama recarregável, tamanho..."
-          />
+           id="components-modules-admin-product-form-campo-5" name="components-modules-admin-product-form-campo-5"/>
         </div>
       </div>
 
@@ -731,14 +734,14 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
                 {/* Seletor de Opção de Venda */}
                 <div className="sm:col-span-3 space-y-1.5">
-                  <label className="text-[10px] font-extrabold text-[#F2D091]/80 uppercase tracking-wider">
+                  <label className="text-[10px] font-extrabold text-[#F2D091]/80 uppercase tracking-wider" htmlFor="components-modules-admin-product-form-campo-7">
                     Opção de Venda
                   </label>
                   <select
                     value={v.opcao_venda || 'Unidade'}
                     onChange={(e) => handleAtualizarVariacao(index, 'opcao_venda', e.target.value)}
                     className="w-full rounded-xl bg-[#23402F] border border-[#F2D091]/15 px-3 py-2 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B] font-semibold cursor-pointer"
-                  >
+                   id="components-modules-admin-product-form-campo-6" name="components-modules-admin-product-form-campo-6">
                     {OPCOES_VENDA_PADRAO.map((opc) => (
                       <option key={opc} value={opc}>
                         {opc}
@@ -749,7 +752,7 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
 
                 {/* Nome da Cor ou Detalhe da Opção */}
                 <div className="sm:col-span-4 space-y-1.5">
-                  <label className="text-[10px] font-extrabold text-[#F2D091]/80 uppercase tracking-wider">
+                  <label className="text-[10px] font-extrabold text-[#F2D091]/80 uppercase tracking-wider" htmlFor="components-modules-admin-product-form-campo-8">
                     Nome da Cor ou Opção
                   </label>
                   <div className="flex items-center gap-2">
@@ -759,7 +762,7 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
                       onChange={(e) => handleAtualizarVariacao(index, 'cor_hex', e.target.value)}
                       className="h-9 w-9 shrink-0 rounded-lg border border-[#F2D091]/15 bg-[#23402F] cursor-pointer p-0.5"
                       title="Escolher Cor Visual"
-                    />
+                     id="components-modules-admin-product-form-campo-7" name="components-modules-admin-product-form-campo-7"/>
                     <input
                       type="text"
                       required
@@ -767,13 +770,13 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
                       value={v.nome_variacao}
                       onChange={(e) => handleAtualizarVariacao(index, 'nome_variacao', e.target.value)}
                       className="w-full rounded-xl bg-[#23402F] border border-[#F2D091]/15 px-3.5 py-2 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B] font-semibold"
-                    />
+                     id="components-modules-admin-product-form-campo-8" name="components-modules-admin-product-form-campo-8"/>
                   </div>
                 </div>
 
                 {/* Preço Normal */}
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label className="text-[10px] font-extrabold text-[#F2D091]/80 uppercase tracking-wider">
+                  <label className="text-[10px] font-extrabold text-[#F2D091]/80 uppercase tracking-wider" htmlFor="components-modules-admin-product-form-campo-10">
                     Preço (R$)
                   </label>
                   <input
@@ -783,12 +786,12 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
                     value={v.preco}
                     onChange={(e) => handleAtualizarVariacao(index, 'preco', e.target.value)}
                     className="w-full rounded-xl bg-[#23402F] border border-[#F2D091]/15 px-3 py-2 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B] font-semibold"
-                  />
+                   id="components-modules-admin-product-form-campo-9" name="components-modules-admin-product-form-campo-9"/>
                 </div>
 
                 {/* Preço Promocional */}
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label className="text-[10px] font-extrabold text-[#F2A71B] uppercase tracking-wider">
+                  <label className="text-[10px] font-extrabold text-[#F2A71B] uppercase tracking-wider" htmlFor="components-modules-admin-product-form-campo-12">
                     Oferta (R$)
                   </label>
                   <input
@@ -797,12 +800,12 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
                     value={v.preco_promocional ?? ''}
                     onChange={(e) => handleAtualizarVariacao(index, 'preco_promocional', e.target.value)}
                     className="w-full rounded-xl bg-[#23402F] border border-[#F2A71B]/35 px-3 py-2 text-xs text-[#F2A71B] font-bold outline-none focus:border-[#F2A71B] placeholder-[#F2D091]/40"
-                  />
+                   id="components-modules-admin-product-form-campo-10" name="components-modules-admin-product-form-campo-10"/>
                 </div>
 
                 {/* Estoque */}
                 <div className="sm:col-span-1 space-y-1.5">
-                  <label className="text-[10px] font-extrabold text-[#F2D091]/80 uppercase tracking-wider">
+                  <label className="text-[10px] font-extrabold text-[#F2D091]/80 uppercase tracking-wider" htmlFor="components-modules-admin-product-form-campo-12">
                     Est.
                   </label>
                   <input
@@ -811,14 +814,14 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
                     value={v.quantidade_estoque}
                     onChange={(e) => handleAtualizarVariacao(index, 'quantidade_estoque', e.target.value)}
                     className="w-full rounded-xl bg-[#23402F] border border-[#F2D091]/15 px-2.5 py-2 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B] font-semibold"
-                  />
+                   id="components-modules-admin-product-form-campo-11" name="components-modules-admin-product-form-campo-11"/>
                 </div>
               </div>
 
               {/* FOTOS ESPECÍFICAS DA OPÇÃO / COR (Até 5 Fotos) */}
               <div className="space-y-2 pt-3 border-t border-[#F2D091]/10">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#F2D091]/80">
-                  Fotos para "{v.nome_variacao || v.opcao_venda || 'Opção'}" ({v.imagensUrl.length}/5)
+                  Fotos para &quot;{v.nome_variacao || v.opcao_venda || 'Opção'}&quot; ({v.imagensUrl.length}/5)
                 </span>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -857,7 +860,7 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
                           const file = e.target.files?.[0]
                           if (file) handleUploadImagem(index, file)
                         }}
-                      />
+                       id="components-modules-admin-product-form-campo-12" name="components-modules-admin-product-form-campo-12"/>
                     </label>
                   )}
                 </div>

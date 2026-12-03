@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { criarClienteSupabase } from '@/lib/supabase/client'
@@ -74,6 +75,7 @@ function detectarBandeiraCartao(numeroLimpo: string): string {
 }
 
 export default function AccountProfilePage() {
+  const router = useRouter()
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [feedback, setFeedback] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null)
@@ -108,7 +110,7 @@ export default function AccountProfilePage() {
       } = await supabase.auth.getSession()
 
       if (!session?.access_token) {
-        window.location.href = '/auth/login?redirectTo=/account'
+        router.push('/auth/login?redirectTo=/account')
         return
       }
 
@@ -149,7 +151,7 @@ export default function AccountProfilePage() {
     }
 
     carregarPerfil()
-  }, [])
+  }, [router])
 
   const handleCepChange = async (valor: string) => {
     const formatado = formatarCep(valor)
@@ -222,7 +224,7 @@ export default function AccountProfilePage() {
       } = await supabase.auth.getSession()
 
       if (!session?.access_token) {
-        window.location.href = '/auth/login?redirectTo=/account'
+        router.push('/auth/login?redirectTo=/account')
         return
       }
 
@@ -336,28 +338,28 @@ export default function AccountProfilePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">E-mail da Conta</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-1">E-mail da Conta</label>
               <input
                 type="email"
                 readOnly
                 value={email}
                 className="w-full rounded-xl border border-[#F2D091]/10 bg-[#181A19]/80 px-3.5 py-2.5 text-xs text-[#F2D091]/60 outline-none"
-              />
+               id="app-account-page-campo-1" name="app-account-page-campo-1"/>
             </div>
 
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Nome Completo</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-2">Nome Completo</label>
               <input
                 type="text"
                 value={nomeCompleto}
                 onChange={(e) => setNomeCompleto(e.target.value)}
                 placeholder="Seu nome completo"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-1" name="app-account-page-campo-1"/>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">CPF (+18)</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-4">CPF (+18)</label>
               <input
                 type="text"
                 maxLength={14}
@@ -365,11 +367,11 @@ export default function AccountProfilePage() {
                 onChange={(e) => setCpf(formatarCpf(e.target.value))}
                 placeholder="000.000.000-00"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-2" name="app-account-page-campo-2"/>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Telefone / WhatsApp</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-5">Telefone / WhatsApp</label>
               <input
                 type="text"
                 maxLength={15}
@@ -377,7 +379,7 @@ export default function AccountProfilePage() {
                 onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
                 placeholder="(31) 99999-9999"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-3" name="app-account-page-campo-3"/>
             </div>
           </div>
         </div>
@@ -390,7 +392,7 @@ export default function AccountProfilePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-6">
                 CEP {buscandoCep && '(Buscando...)'}
               </label>
               <input
@@ -400,66 +402,66 @@ export default function AccountProfilePage() {
                 onChange={(e) => handleCepChange(e.target.value)}
                 placeholder="00000-000"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-4" name="app-account-page-campo-4"/>
             </div>
 
             <div className="sm:col-span-4 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Logradouro / Rua</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-7">Logradouro / Rua</label>
               <input
                 type="text"
                 value={logradouro}
                 onChange={(e) => setLogradouro(e.target.value)}
                 placeholder="Rua, Avenida..."
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-5" name="app-account-page-campo-5"/>
             </div>
 
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Número</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-8">Número</label>
               <input
                 type="text"
                 value={numero}
                 onChange={(e) => setNumero(e.target.value)}
                 placeholder="123"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-6" name="app-account-page-campo-6"/>
             </div>
 
             <div className="sm:col-span-4 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Complemento</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-9">Complemento</label>
               <input
                 type="text"
                 value={complemento}
                 onChange={(e) => setComplemento(e.target.value)}
                 placeholder="Apto, Bloco, Referência..."
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-7" name="app-account-page-campo-7"/>
             </div>
 
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Bairro</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-10">Bairro</label>
               <input
                 type="text"
                 value={bairro}
                 onChange={(e) => setBairro(e.target.value)}
                 placeholder="Bairro"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-8" name="app-account-page-campo-8"/>
             </div>
 
             <div className="sm:col-span-3 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Cidade</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-11">Cidade</label>
               <input
                 type="text"
                 value={cidade}
                 onChange={(e) => setCidade(e.target.value)}
                 placeholder="Betim"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-9" name="app-account-page-campo-9"/>
             </div>
 
             <div className="sm:col-span-1 space-y-1">
-              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">UF</label>
+              <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-12">UF</label>
               <input
                 type="text"
                 maxLength={2}
@@ -467,7 +469,7 @@ export default function AccountProfilePage() {
                 onChange={(e) => setEstado(e.target.value.toUpperCase())}
                 placeholder="MG"
                 className="w-full rounded-xl border border-[#F2D091]/15 bg-[#1F2120] px-3.5 py-2.5 text-xs text-[#F2F2F2] uppercase outline-none focus:border-[#F2A71B]"
-              />
+               id="app-account-page-campo-10" name="app-account-page-campo-10"/>
             </div>
           </div>
         </div>
@@ -558,7 +560,7 @@ export default function AccountProfilePage() {
                   </div>
 
                   <div className="sm:col-span-4 space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Número do Cartão</label>
+                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-13">Número do Cartão</label>
                     <input
                       type="text"
                       maxLength={19}
@@ -573,22 +575,22 @@ export default function AccountProfilePage() {
                       }
                       placeholder="0000 0000 0000 0000"
                       className="w-full rounded-xl border border-[#F2D091]/15 bg-[#181A19] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                    />
+                     id="app-account-page-campo-11" name="app-account-page-campo-11"/>
                   </div>
 
                   <div className="sm:col-span-3 space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Nome no Cartão</label>
+                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-13">Nome no Cartão</label>
                     <input
                       type="text"
                       value={nomeCartaoNovo}
                       onChange={(e) => setNomeCartaoNovo(e.target.value.toUpperCase())}
                       placeholder="COMO IMPRESSO NO CARTÃO"
                       className="w-full rounded-xl border border-[#F2D091]/15 bg-[#181A19] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                    />
+                     id="app-account-page-campo-12" name="app-account-page-campo-12"/>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80">Validade</label>
+                    <label className="text-[11px] font-bold uppercase text-[#F2D091]/80" htmlFor="app-account-page-campo-13">Validade</label>
                     <input
                       type="text"
                       maxLength={5}
@@ -603,7 +605,7 @@ export default function AccountProfilePage() {
                       }
                       placeholder="MM/AA"
                       className="w-full rounded-xl border border-[#F2D091]/15 bg-[#181A19] px-3.5 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                    />
+                     id="app-account-page-campo-13" name="app-account-page-campo-13"/>
                   </div>
                 </div>
               )}

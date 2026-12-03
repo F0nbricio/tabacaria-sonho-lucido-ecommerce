@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -25,7 +26,10 @@ export function CartDrawer() {
   const atualizarQuantidade = useCartStore((state) => state.atualizarQuantidade)
 
   useEffect(() => {
-    setMontado(true)
+    const timer = window.setTimeout(() => {
+      setMontado(true)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {

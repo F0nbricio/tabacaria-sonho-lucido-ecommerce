@@ -185,7 +185,7 @@ export function ProductRowClient({ produto }: { produto: ProdutoAdmin }) {
 
             {produto.variacoes.length > 1 && (
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase">
+                <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-product-row-client-campo-1">
                   Selecione a Variação
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -208,7 +208,7 @@ export function ProductRowClient({ produto }: { produto: ProdutoAdmin }) {
             )}
 
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase">
+              <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-product-row-client-campo-1">
                 Nova Quantidade em Estoque
               </label>
               <input
@@ -219,7 +219,7 @@ export function ProductRowClient({ produto }: { produto: ProdutoAdmin }) {
                   setNovoEstoque(Math.max(0, parseInt(e.target.value) || 0))
                 }
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-sm font-extrabold text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-              />
+               id="components-modules-admin-product-row-client-campo-1" name="components-modules-admin-product-row-client-campo-1"/>
             </div>
 
             <div className="flex items-center gap-2 pt-2">

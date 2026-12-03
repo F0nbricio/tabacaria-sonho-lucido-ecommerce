@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, Suspense, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { criarClienteSupabase } from '@/lib/supabase/client'
@@ -20,7 +20,7 @@ function AuthFormContent() {
   const [erro, setErro] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<string | null>(null)
 
-  const resolverDestino = async (
+  const resolverDestino = useCallback(async (
     supabase: ReturnType<typeof criarClienteSupabase>,
     user: User | null | undefined
   ) => {
@@ -28,14 +28,12 @@ function AuthFormContent() {
       return redirectTo
     }
 
-    if (!user) return '/'
-
     let ehAdmin =
-      user.user_metadata?.role === 'admin' ||
-      user.app_metadata?.role === 'admin' ||
-      Boolean(user.email?.includes('admin'))
+      user?.user_metadata?.role === 'admin' ||
+      user?.app_metadata?.role === 'admin' ||
+      Boolean(user?.email?.includes('admin'))
 
-    if (!ehAdmin) {
+    if (!ehAdmin && user?.id) {
       const { data: perfil } = await supabase
         .from('perfis')
         .select('role, is_admin')
@@ -48,7 +46,7 @@ function AuthFormContent() {
     }
 
     return ehAdmin ? '/admin' : '/'
-  }
+  }, [redirectTo])
 
   // Se o usuário já estiver autenticado ao abrir /auth/login, redireciona imediatamente
   useEffect(() => {
@@ -57,12 +55,12 @@ function AuthFormContent() {
     supabase.auth.getUser().then(async ({ data: { user } }: { data: { user: User | null } }) => {
       if (user) {
         const destino = await resolverDestino(supabase, user)
-        window.location.href = destino
+        window.location.href = destino ?? '/'
       } else {
         setVerificandoSessao(false)
       }
     })
-  }, [redirectTo])
+  }, [resolverDestino])
 
   const alternarModo = (novoModo: 'login' | 'cadastro') => {
     setModo(novoModo)
@@ -96,7 +94,7 @@ function AuthFormContent() {
         }
 
         const destino = await resolverDestino(supabase, data.user)
-        window.location.href = destino
+        window.location.href = (destino ?? "/")
       } else {
         const { error } = await supabase.auth.signUp({
           email,
@@ -119,7 +117,7 @@ function AuthFormContent() {
 
         if (!erroLogin) {
           const destino = await resolverDestino(supabase, loginData.user)
-          window.location.href = destino
+          window.location.href = (destino ?? "/")
         }
       }
     } catch (err: unknown) {
@@ -197,7 +195,7 @@ function AuthFormContent() {
         <form onSubmit={handleAuth} className="space-y-4">
           {modo === 'cadastro' && (
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase">
+              <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="app-auth-login-page-campo-1">
                 Nome Completo
               </label>
               <div className="relative">
@@ -209,13 +207,13 @@ function AuthFormContent() {
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                   className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 pl-10 pr-4 py-2.5 text-xs text-[#F2F2F2] placeholder-[#F2D091]/40 outline-none focus:border-[#F2A71B]"
-                />
+                 id="app-auth-login-page-campo-1" name="app-auth-login-page-campo-1"/>
               </div>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase">E-mail</label>
+            <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="app-auth-login-page-campo-2">E-mail</label>
             <div className="relative">
               <Mail className="absolute left-3.5 top-3 h-4 w-4 text-[#F2D091]/65" />
               <input
@@ -225,12 +223,12 @@ function AuthFormContent() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 pl-10 pr-4 py-2.5 text-xs text-[#F2F2F2] placeholder-[#F2D091]/40 outline-none focus:border-[#F2A71B]"
-              />
+               id="app-auth-login-page-campo-2" name="app-auth-login-page-campo-2"/>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase">Senha</label>
+            <label className="block text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="app-auth-login-page-campo-3">Senha</label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-3 h-4 w-4 text-[#F2D091]/65" />
               <input
@@ -241,7 +239,7 @@ function AuthFormContent() {
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 pl-10 pr-4 py-2.5 text-xs text-[#F2F2F2] placeholder-[#F2D091]/40 outline-none focus:border-[#F2A71B]"
-              />
+               id="app-auth-login-page-campo-3" name="app-auth-login-page-campo-3"/>
             </div>
           </div>
 
@@ -286,3 +284,4 @@ export default function AuthPage() {
     </Suspense>
   )
 }
+
