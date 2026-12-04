@@ -16,13 +16,14 @@ const ORDEM_SLUGS = [
 
 export async function GET() {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-if (!key) {
-  return NextResponse.json({ erro: 'Configuração do Supabase ausente.' }, { status: 500 })
-}
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-    const supabase = createClient(supabaseUrl, key, {
+    if (!supabaseUrl || !anonKey) {
+      return NextResponse.json({ erro: 'Configuração pública do Supabase ausente.' }, { status: 500 })
+    }
+
+    const supabase = createClient(supabaseUrl, anonKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     })
 

@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+
+const MINIMO_ENTREGA_APP = 10.0
+const MINIMO_ENTREGA_CORREIOS = 100.0
 
 interface ItemFrete {
+  id?: string | number
+  produtoId?: string | number
+  variacaoId?: string | number
   quantidade: number
-  precoUnitario: number
+  precoUnitario?: number
+  preco?: number
 }
 
 interface OpcaoFreteCalculada {
@@ -139,8 +147,119 @@ async function cotar99Entrega(
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const { cepDestino, itens: _itens }: { cepDestino: string; itens?: ItemFrete[] } = body
-    void _itens
+    const { cepDestino, itens = [] }: { cepDestino: string; itens?: ItemFrete[] } = body
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    const supabaseClient =
+      supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null
+
+    let subtotalProdutos = 0
+    let todosPermitemApp = true
+    let todosPermitemCorreios = true
+    const itensBloqueadosApp: string[] = []
+    const itensBloqueadosCorreios: string[] = []
+
+    if (Array.isArray(itens) && itens.length > 0) {
+      for (const item of itens) {
+        const qtd = Math.max(1, Number(item.quantidade) || 1)
+        let precoUnit = Number(item.precoUnitario ?? item.preco ?? 0) || 0
+        let permiteApp = true
+        let permiteCorreios = true
+        let nomeItem = String(item.id || 'Item')
+
+        if (supabaseClient) {
+          let produtoIdBusca = item.produtoId ? String(item.produtoId) : ''
+          const varIdBusca = item.variacaoId ? String(item.variacaoId) : ''
+
+          if (varIdBusca) {
+            const { data: varData } = await supabaseClient
+              .from('variacoes_produto')
+              .select('produto_id, preco, preco_promocional, nome_variacao')
+              .eq('id', varIdBusca)
+              .maybeSingle()
+
+            if (varData) {
+              if (!produtoIdBusca && varData.produto_id) {
+                produtoIdBusca = String(varData.produto_id)
+              }
+              const precoBanco = Number(varData.preco_promocional ?? varData.preco)
+              if (!Number.isNaN(precoBanco) && precoBanco > 0) {
+                precoUnit = precoBanco
+              }
+              if (varData.nome_variacao) {
+                nomeItem = String(varData.nome_variacao)
+              }
+            }
+          }
+
+          if (produtoIdBusca) {
+            const { data: prodData } = await supabaseClient
+              .from('produtos')
+              .select('nome, permite_entrega_app, permite_correios')
+              .eq('id', produtoIdBusca)
+              .maybeSingle()
+
+            if (prodData) {
+              if (prodData.nome) nomeItem = String(prodData.nome)
+              if (prodData.permite_entrega_app === false) permiteApp = false
+              if (prodData.permite_correios === false) permiteCorreios = false
+            }
+          }
+        }
+
+        subtotalProdutos += precoUnit * qtd
+        if (!permiteApp) {
+          todosPermitemApp = false
+          itensBloqueadosApp.push(nomeItem)
+        }
+        if (!permiteCorreios) {
+          todosPermitemCorreios = false
+          itensBloqueadosCorreios.push(nomeItem)
+        }
+      }
+    }
+
+    const subtotalArredondado = Number(subtotalProdutos.toFixed(2))
+    const liberaAppPorValor = subtotalArredondado >= MINIMO_ENTREGA_APP
+    const liberaCorreiosPorValor = subtotalArredondado >= MINIMO_ENTREGA_CORREIOS
+    const podeEntregaApp = todosPermitemApp && liberaAppPorValor
+    const podeCorreios = todosPermitemCorreios && liberaCorreiosPorValor
+
+    const restricoesFrete: Array<{
+      canal: 'app' | 'correios'
+      disponivel: boolean
+      valorMinimo: number
+      subtotalAtual: number
+      motivo?: string
+    }> = [
+      {
+        canal: 'app',
+        disponivel: podeEntregaApp,
+        valorMinimo: MINIMO_ENTREGA_APP,
+        subtotalAtual: subtotalArredondado,
+        ...(!podeEntregaApp
+          ? {
+              motivo: !todosPermitemApp
+                ? `Entrega por app indisponível para: ${itensBloqueadosApp.join(', ')}.`
+                : `Entrega por app exige mínimo de R$ ${MINIMO_ENTREGA_APP.toFixed(2)} em produtos (atual: R$ ${subtotalArredondado.toFixed(2)}).`,
+            }
+          : {}),
+      },
+      {
+        canal: 'correios',
+        disponivel: podeCorreios,
+        valorMinimo: MINIMO_ENTREGA_CORREIOS,
+        subtotalAtual: subtotalArredondado,
+        ...(!podeCorreios
+          ? {
+              motivo: !todosPermitemCorreios
+                ? `Envio pelos Correios indisponível para: ${itensBloqueadosCorreios.join(', ')}.`
+                : `Envio pelos Correios exige mínimo de R$ ${MINIMO_ENTREGA_CORREIOS.toFixed(2)} em produtos (atual: R$ ${subtotalArredondado.toFixed(2)}).`,
+            }
+          : {}),
+      },
+    ]
 
     const cepLimpo = cepDestino ? cepDestino.replace(/\D/g, '') : ''
 
@@ -179,6 +298,7 @@ export async function POST(req: Request) {
     // COTAÇÃO LOCAL (Uber Direct / 99Entrega / Retirada)
     // -------------------------------------------------------------
     if (eLocal) {
+      if (podeEntregaApp) {
       // Tenta cotação direta na Uber Direct API
       const cotacaoUberReal = await cotarUberDirect(enderecoCompletoDestino, cepLimpo)
 
@@ -229,7 +349,9 @@ export async function POST(req: Request) {
         })
       }
 
-      // Retirada na loja física
+      }
+
+      // Retirada na loja física (sem valor mínimo)
       if (cidadeCliente === 'Betim') {
         opcoesFrete.push({
           id: 'retirada',
@@ -247,7 +369,7 @@ export async function POST(req: Request) {
     // -------------------------------------------------------------
     const tokenMelhorEnvio = process.env.MELHOR_ENVIO_TOKEN
 
-    if (tokenMelhorEnvio) {
+    if (podeCorreios && tokenMelhorEnvio) {
       try {
         const resMelhorEnvio = await fetch(
           'https://melhorenvio.com.br/api/v2/me/shipment/calculate',
@@ -298,7 +420,7 @@ export async function POST(req: Request) {
     }
 
     // Tabela dinamicamente calculada por regiões do Brasil
-    if (!opcoesFrete.some((f) => f.id === 'pac' || f.id === 'sedex')) {
+    if (podeCorreios && !opcoesFrete.some((f) => f.id === 'pac' || f.id === 'sedex')) {
       const eSudeste = ['MG', 'SP', 'RJ', 'ES'].includes(ufCliente)
       const eSulCentro = ['PR', 'SC', 'RS', 'DF', 'GO', 'MS'].includes(ufCliente)
 
@@ -337,6 +459,12 @@ export async function POST(req: Request) {
         estado: dadosCep.uf,
       },
       opcoesFrete,
+      restricoesFrete,
+      limitesCanais: {
+        minimoApp: MINIMO_ENTREGA_APP,
+        minimoCorreios: MINIMO_ENTREGA_CORREIOS,
+        subtotalProdutos: subtotalArredondado,
+      },
     })
   } catch (error: unknown) {
     const err = error as { message?: string }

@@ -32,6 +32,7 @@ function formatarPrecoBRL(valor: number): string {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  await connection()
   const { slug } = await params
   const supabase = await criarClienteSupabaseServidor()
 

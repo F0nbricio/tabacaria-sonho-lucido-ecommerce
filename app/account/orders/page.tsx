@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   MapPin,
   CreditCard,
+  ExternalLink,
 } from 'lucide-react'
 
 interface ItemPedidoDetalhe {
@@ -31,9 +32,11 @@ interface ItemPedidoDetalhe {
 
 interface PedidoCliente {
   id: string
+  token_rastreio?: string | null
   status: string
-  valor_subtotal: number
-  valor_frete: number
+  valor_subtotal?: number | null
+  valor_desconto?: number | null
+  valor_frete?: number | null
   valor_total: number
   metodo_pagamento: string
   criado_em: string
@@ -54,12 +57,20 @@ const STATUS_BADGE: Record<string, { label: string; cor: string }> = {
     label: 'Aguardando Pagamento',
     cor: 'border-amber-500/30 bg-amber-500/15 text-amber-400',
   },
+  pendente: {
+    label: 'Aguardando Pagamento',
+    cor: 'border-amber-500/30 bg-amber-500/15 text-amber-400',
+  },
   confirmado: {
     label: 'Confirmado',
     cor: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
   },
   pago: {
     label: 'Pago',
+    cor: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
+  },
+  concluido: {
+    label: 'Concluído',
     cor: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
   },
   em_separacao: {
@@ -104,37 +115,74 @@ export default function OrdersPage() {
         return
       }
 
-      const { data, error } = await supabase
-        .from('pedidos')
-        .select(`
+      const selectCompleto = `
+        id,
+        token_rastreio,
+        status,
+        valor_subtotal,
+        valor_desconto,
+        valor_frete,
+        valor_total,
+        metodo_pagamento,
+        criado_em,
+        endereco_entrega,
+        itens_pedido (
           id,
-          status,
-          valor_subtotal,
-          valor_frete,
+          quantidade,
+          preco_unitario,
           valor_total,
-          metodo_pagamento,
-          criado_em,
-          endereco_entrega,
-          itens_pedido (
-            id,
-            quantidade,
-            preco_unitario,
-            valor_total,
-            variacao:variacoes_produto (
-              nome_variacao,
-              imagens,
-              produto:produtos (
-                nome,
-                marca
-              )
+          variacao:variacoes_produto (
+            nome_variacao,
+            imagens,
+            produto:produtos (
+              nome,
+              marca
             )
           )
-        `)
+        )
+      `
+
+      const selectFallback = `
+        id,
+        status,
+        valor_subtotal,
+        valor_frete,
+        valor_total,
+        metodo_pagamento,
+        criado_em,
+        endereco_entrega,
+        itens_pedido (
+          id,
+          quantidade,
+          preco_unitario,
+          valor_total,
+          variacao:variacoes_produto (
+            nome_variacao,
+            imagens,
+            produto:produtos (
+              nome,
+              marca
+            )
+          )
+        )
+      `
+
+      let resposta = await supabase
+        .from('pedidos')
+        .select(selectCompleto)
         .eq('usuario_id', user.id)
         .order('criado_em', { ascending: false })
 
-      if (!error && data) {
-        setPedidos(data as unknown as PedidoCliente[])
+      if (resposta.error) {
+        resposta = await supabase
+          .from('pedidos')
+          .select(selectFallback)
+          .eq('usuario_id', user.id)
+          .order('criado_em', { ascending: false })
+      }
+
+      if (!resposta.error && resposta.data) {
+        setPedidos(resposta.data as unknown as PedidoCliente[])
       }
       setCarregando(false)
     }
@@ -183,6 +231,11 @@ export default function OrdersPage() {
               label: pedido.status,
               cor: 'border-[#F2D091]/25 bg-[#1F2120] text-[#F2D091]',
             }
+            const desconto = Number(pedido.valor_desconto || 0)
+            const frete = Number(pedido.valor_frete || 0)
+            const linkRastreio = pedido.token_rastreio
+              ? `/pedido/${encodeURIComponent(pedido.token_rastreio)}`
+              : null
 
             return (
               <div
@@ -206,13 +259,22 @@ export default function OrdersPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span className={`rounded-full border px-3 py-1 text-[11px] font-extrabold ${badge.cor}`}>
                       {badge.label}
                     </span>
                     <span className="text-base font-black text-[#F2F2F2]">
                       R$ {Number(pedido.valor_total || 0).toFixed(2)}
                     </span>
+                    {linkRastreio && (
+                      <Link
+                        href={linkRastreio}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#F2A71B]/35 bg-[#F2A71B]/10 px-3 py-1.5 text-[11px] font-extrabold text-[#F2A71B] hover:bg-[#F2A71B]/20 transition-colors"
+                      >
+                        <span>Acompanhar</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    )}
                   </div>
                 </div>
 
@@ -256,6 +318,21 @@ export default function OrdersPage() {
                     )
                   })}
                 </div>
+
+                {(desconto > 0 || frete > 0) && (
+                  <div className="flex flex-wrap items-center justify-end gap-4 text-[11px] text-[#F2D091]/80 border-t border-[#F2D091]/10 pt-3">
+                    {desconto > 0 && (
+                      <span className="text-emerald-400 font-bold">
+                        Desconto: -R$ {desconto.toFixed(2)}
+                      </span>
+                    )}
+                    {frete > 0 && (
+                      <span>
+                        Frete: <strong>R$ {frete.toFixed(2)}</strong>
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[11px] text-[#F2D091]/80">
                   <div className="flex items-center gap-2 rounded-xl bg-[#1F2120]/60 px-3.5 py-2.5">

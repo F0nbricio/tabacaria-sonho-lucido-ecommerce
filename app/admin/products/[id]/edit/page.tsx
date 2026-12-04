@@ -14,6 +14,8 @@ interface VariacaoBanco {
   preco_promocional?: number | string
   quantidade_estoque?: number | string
   estoque?: number | string
+  permite_entrega_app?: boolean
+  permite_correios?: boolean
   imagens?: string[]
 }
 
@@ -64,6 +66,8 @@ async function FormularioEdicao({ params }: { params: Promise<{ id: string }> })
         categorias_ids,
         descricao,
         ativo,
+        permite_entrega_app,
+        permite_correios,
         variacoes:variacoes_produto(
           id,
           nome_variacao,
@@ -72,6 +76,8 @@ async function FormularioEdicao({ params }: { params: Promise<{ id: string }> })
           preco,
           preco_promocional,
           quantidade_estoque,
+          permite_entrega_app,
+          permite_correios,
           imagens
         )
       `)
@@ -99,6 +105,8 @@ async function FormularioEdicao({ params }: { params: Promise<{ id: string }> })
       preco: Number(v.preco || 0),
       preco_promocional: v.preco_promocional ? Number(v.preco_promocional) : undefined,
       quantidade_estoque: Number(v.quantidade_estoque ?? v.estoque ?? 0),
+      permite_entrega_app: v.permite_entrega_app ?? true,
+      permite_correios: v.permite_correios ?? true,
       imagensUrl: v.imagens || [],
     }
   })
@@ -116,6 +124,8 @@ async function FormularioEdicao({ params }: { params: Promise<{ id: string }> })
       : [],
     descricao: data.descricao,
     ativo: data.ativo,
+    permite_entrega_app: data.permite_entrega_app ?? true,
+    permite_correios: data.permite_correios ?? true,
     variacoes: variacoesFormatadas,
   }
 

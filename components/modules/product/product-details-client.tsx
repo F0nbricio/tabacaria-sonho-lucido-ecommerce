@@ -84,7 +84,7 @@ function obterCorVisual(v?: Variacao): string {
   const nome = obterNomeVariacao(v)
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[̀-ͯ]/g, '')
     .trim()
 
   for (const [chave, valor] of Object.entries(MAPA_CORES)) {
@@ -121,6 +121,7 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
   const [quantidade, setQuantidade] = useState(1)
   const [adicionado, setAdicionado] = useState(false)
   const [imagemAtivaIndex, setImagemAtivaIndex] = useState(0)
+  const [imagensComErro, setImagensComErro] = useState<Record<string, boolean>>({})
 
   const imagensGaleria =
     variacaoSelecionada.imagens && variacaoSelecionada.imagens.length > 0
@@ -128,6 +129,7 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
       : produto.variacoes.flatMap((v) => v.imagens || []).filter(Boolean)
 
   const imagemAtual = imagensGaleria[imagemAtivaIndex] || ''
+  const imagemAtualFalhou = Boolean(imagemAtual && imagensComErro[imagemAtual])
 
   const precoAtual = variacaoSelecionada.preco_promocional || variacaoSelecionada.preco
   const temPromocao = Boolean(variacaoSelecionada.preco_promocional)
@@ -162,7 +164,7 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
       nome: `${produto.nome} (${nomeCorSelecionada})`,
       preco: precoAtual,
       quantidade,
-      imagemUrl: imagemAtual,
+      imagemUrl: imagemAtualFalhou ? '' : imagemAtual,
     })
 
     setAdicionado(true)
@@ -174,21 +176,23 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
       <button
         type="button"
         onClick={() => router.back()}
-        className="inline-flex items-center gap-2 text-xs font-semibold text-[#F2D091]/80 hover:text-[#F2F2F2] transition-colors"
+        className="inline-flex items-center gap-2 text-xs font-semibold text-[#F2D091]/80 hover:text-[#F2F2F2] transition-colors cursor-pointer"
       >
         <ArrowLeft className="h-4 w-4" /> Voltar ao Catálogo
       </button>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-        {/* GALERIA & CARROSSEL */}
         <div className="lg:col-span-6 space-y-4">
           <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[#F2D091]/15 bg-[#1F2120] flex items-center justify-center group">
-            {imagemAtual ? (
+            {imagemAtual && !imagemAtualFalhou ? (
               <Image
                 src={imagemAtual}
                 alt={produto.nome}
                 fill
                 priority
+                onError={() =>
+                  setImagensComErro((prev) => ({ ...prev, [imagemAtual]: true }))
+                }
                 className="object-cover transition-all duration-300"
               />
             ) : (
@@ -209,14 +213,16 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
                 <button
                   type="button"
                   onClick={handleImagemAnterior}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-[#F2D091]/30 bg-[#23402F]/80 p-2.5 text-[#F2F2F2] opacity-0 group-hover:opacity-100 hover:bg-[#1F2120] transition-all"
+                  aria-label="Imagem anterior"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-[#F2D091]/30 bg-[#23402F]/80 p-2.5 text-[#F2F2F2] opacity-0 group-hover:opacity-100 hover:bg-[#1F2120] transition-all cursor-pointer"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
                 <button
                   type="button"
                   onClick={handleProximaImagem}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-[#F2D091]/30 bg-[#23402F]/80 p-2.5 text-[#F2F2F2] opacity-0 group-hover:opacity-100 hover:bg-[#1F2120] transition-all"
+                  aria-label="Próxima imagem"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-[#F2D091]/30 bg-[#23402F]/80 p-2.5 text-[#F2F2F2] opacity-0 group-hover:opacity-100 hover:bg-[#1F2120] transition-all cursor-pointer"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
@@ -228,18 +234,34 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
             <div className="flex items-center gap-3 overflow-x-auto pb-2">
               {imagensGaleria.map((url, idx) => {
                 const ativa = idx === imagemAtivaIndex
+                const falhou = Boolean(imagensComErro[url])
                 return (
                   <button
                     key={url + idx}
                     type="button"
                     onClick={() => setImagemAtivaIndex(idx)}
-                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border transition-all ${
+                    aria-label={`Selecionar imagem ${idx + 1}`}
+                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border transition-all cursor-pointer ${
                       ativa
                         ? 'border-[#F2A71B] shadow-[0_0_12px_rgba(245,158,11,0.4)]'
                         : 'border-[#F2D091]/15 opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <Image src={url} alt="Miniatura" fill className="object-cover" />
+                    {!falhou ? (
+                      <Image
+                        src={url}
+                        alt={`Miniatura ${idx + 1}`}
+                        fill
+                        onError={() =>
+                          setImagensComErro((prev) => ({ ...prev, [url]: true }))
+                        }
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-[#181A19] text-[10px] text-[#F2D091]/50">
+                        N/A
+                      </div>
+                    )}
                   </button>
                 )
               })}
@@ -247,7 +269,6 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
           )}
         </div>
 
-        {/* DETALHES E SELETOR DE CORES */}
         <div className="lg:col-span-6 space-y-6">
           <div>
             {produto.marca && (
@@ -275,12 +296,11 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
             </p>
           )}
 
-          {/* SELETOR VISUAL DE CORES DA LOJA */}
           <div className="space-y-3">
-            <label className="text-xs font-extrabold uppercase tracking-wider text-[#F2F2F2]/90 flex items-center gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[#F2F2F2]/90 flex items-center gap-2">
               <Palette className="h-4 w-4 text-[#F2A71B]" />
               Selecione a Cor: <span className="text-[#F2A71B]">{nomeCorSelecionada}</span>
-            </label>
+            </span>
             <div className="flex flex-wrap gap-3">
               {produto.variacoes.map((varItem) => {
                 const selecionada = varItem.id === variacaoSelecionada.id
@@ -293,7 +313,7 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
                     key={varItem.id}
                     type="button"
                     onClick={() => handleTrocarVariacao(varItem)}
-                    className={`rounded-2xl border px-4 py-2.5 text-xs font-bold transition-all flex items-center gap-2.5 ${
+                    className={`rounded-2xl border px-4 py-2.5 text-xs font-bold transition-all flex items-center gap-2.5 cursor-pointer ${
                       selecionada
                         ? 'border-[#F2A71B] bg-[#F2A71B]/15 text-[#F2A71B] shadow-[0_0_12px_rgba(245,158,11,0.25)]'
                         : 'border-[#F2D091]/20 bg-[#23402F] text-[#F2F2F2]/90 hover:border-[#F2D091]/40 hover:text-[#F2F2F2]'
@@ -315,14 +335,14 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
             </div>
           </div>
 
-          {/* QUANTIDADE E COMPRA */}
           <div className="space-y-4 pt-2">
             <div className="flex items-center gap-4">
               <div className="flex items-center rounded-2xl border border-[#F2D091]/15 bg-[#1F2120] p-1">
                 <button
                   type="button"
+                  aria-label="Diminuir quantidade"
                   onClick={() => setQuantidade((q) => Math.max(1, (Number(q) || 1) - 1))}
-                  className="h-9 w-9 rounded-xl text-[#F2D091]/80 hover:bg-[#1F2120] hover:text-[#F2F2F2] transition-colors"
+                  className="h-9 w-9 rounded-xl text-[#F2D091]/80 hover:bg-[#1F2120] hover:text-[#F2F2F2] transition-colors cursor-pointer"
                 >
                   -
                 </button>
@@ -331,10 +351,11 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
                 </span>
                 <button
                   type="button"
+                  aria-label="Aumentar quantidade"
                   onClick={() =>
                     setQuantidade((q) => Math.min(estoqueAtual || 99, (Number(q) || 1) + 1))
                   }
-                  className="h-9 w-9 rounded-xl text-[#F2D091]/80 hover:bg-[#1F2120] hover:text-[#F2F2F2] transition-colors"
+                  className="h-9 w-9 rounded-xl text-[#F2D091]/80 hover:bg-[#1F2120] hover:text-[#F2F2F2] transition-colors cursor-pointer"
                 >
                   +
                 </button>
@@ -357,7 +378,7 @@ export function ProductDetailsClient({ produto }: ProductDetailsClientProps) {
                 adicionado
                   ? 'bg-emerald-600 text-[#F2F2F2]'
                   : 'bg-[#F2911B] text-[#1F2120] hover:bg-[#F2A71B] shadow-[#F2911B]/25'
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
+              } disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer`}
             >
               {estoqueAtual <= 0 ? (
                 <>

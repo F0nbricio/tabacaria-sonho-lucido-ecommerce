@@ -61,6 +61,8 @@ export interface VariacaoForm {
   preco: number | string
   preco_promocional?: number | string
   quantidade_estoque: number | string
+  permite_entrega_app?: boolean
+  permite_correios?: boolean
   imagensUrl: string[]
   uploading?: boolean
 }
@@ -76,6 +78,8 @@ export interface ProdutoFormProps {
     categorias_ids?: string[] | null
     descricao?: string
     ativo: boolean
+    permite_entrega_app?: boolean
+    permite_correios?: boolean
     variacoes: VariacaoForm[]
   }
 }
@@ -260,6 +264,8 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
           opcao_venda: inferirOpcaoVenda(nomeVar),
           nome_variacao: nomeVar,
           cor_hex: vObj.cor_hex || '#f59e0b',
+          permite_entrega_app: v.permite_entrega_app ?? true,
+          permite_correios: v.permite_correios ?? true,
           imagensUrl: listaImagens,
         }
       })
@@ -273,6 +279,8 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
         preco: '',
         preco_promocional: '',
         quantidade_estoque: 10,
+        permite_entrega_app: true,
+        permite_correios: true,
         imagensUrl: [],
       },
     ]
@@ -303,6 +311,8 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
         preco: prev[0]?.preco || '',
         preco_promocional: prev[0]?.preco_promocional || '',
         quantidade_estoque: 10,
+        permite_entrega_app: prev[0]?.permite_entrega_app ?? true,
+        permite_correios: prev[0]?.permite_correios ?? true,
         imagensUrl: [],
       },
     ])
@@ -413,9 +423,22 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
           .update(payloadProduto)
           .eq('id', produtoId)
 
-        if (errProd && errProd.message?.includes('categorias_ids')) {
+        if (
+          errProd &&
+          (errProd.message?.includes('categorias_ids') ||
+            errProd.message?.includes('permite_entrega_app') ||
+            errProd.message?.includes('permite_correios'))
+        ) {
           const fallback = { ...payloadProduto }
-          delete (fallback as { categorias_ids?: unknown }).categorias_ids
+          if (errProd.message?.includes('categorias_ids')) {
+            delete (fallback as { categorias_ids?: unknown }).categorias_ids
+          }
+          if (errProd.message?.includes('permite_entrega_app')) {
+            delete (fallback as { permite_entrega_app?: unknown }).permite_entrega_app
+          }
+          if (errProd.message?.includes('permite_correios')) {
+            delete (fallback as { permite_correios?: unknown }).permite_correios
+          }
           const resFb = await supabase.from('produtos').update(fallback).eq('id', produtoId)
           errProd = resFb.error
         }
@@ -427,9 +450,22 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
           .select('id')
           .single()
 
-        if (errProd && errProd.message?.includes('categorias_ids')) {
+        if (
+          errProd &&
+          (errProd.message?.includes('categorias_ids') ||
+            errProd.message?.includes('permite_entrega_app') ||
+            errProd.message?.includes('permite_correios'))
+        ) {
           const fallback = { ...payloadProduto }
-          delete (fallback as { categorias_ids?: unknown }).categorias_ids
+          if (errProd.message?.includes('categorias_ids')) {
+            delete (fallback as { categorias_ids?: unknown }).categorias_ids
+          }
+          if (errProd.message?.includes('permite_entrega_app')) {
+            delete (fallback as { permite_entrega_app?: unknown }).permite_entrega_app
+          }
+          if (errProd.message?.includes('permite_correios')) {
+            delete (fallback as { permite_correios?: unknown }).permite_correios
+          }
           const resFb = await supabase.from('produtos').insert(fallback).select('id').single()
           novoProd = resFb.data
           errProd = resFb.error
@@ -536,7 +572,8 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#F2A71B]">
             Informações do Produto
           </h2>
-          <label className="flex items-center gap-2 cursor-pointer">
+          <div className="flex flex-col gap-3">
+            <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={ativo}
@@ -545,6 +582,9 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
              id="components-modules-admin-product-form-campo-1" name="components-modules-admin-product-form-campo-1"/>
             <span className="text-xs font-semibold text-[#F2F2F2]/90">Produto Ativo na Loja</span>
           </label>
+
+            
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -818,7 +858,34 @@ export function ProductForm({ produtoInicial, categoriasIniciais }: ProdutoFormP
                 </div>
               </div>
 
-              {/* FOTOS ESPECÍFICAS DA OPÇÃO / COR (Até 5 Fotos) */}
+              {/* PERMISSÕES DE ENTREGA POR VARIAÇÃO */}
+              <div className="flex flex-wrap gap-5 pt-3 border-t border-[#F2D091]/10">
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={v.permite_entrega_app ?? true}
+                    onChange={(e) => handleAtualizarVariacao(index, 'permite_entrega_app', e.target.checked)}
+                    className="h-4 w-4 rounded border-[#F2D091]/40 bg-[#23402F] text-[#F2A71B] focus:ring-[#F2A71B]"
+                  />
+                  <span className="text-xs font-medium text-[#F2F2F2]">
+                    Permite entrega rápida por App (mín. R$ 10,00)
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={v.permite_correios ?? true}
+                    onChange={(e) => handleAtualizarVariacao(index, 'permite_correios', e.target.checked)}
+                    className="h-4 w-4 rounded border-[#F2D091]/40 bg-[#23402F] text-[#F2A71B] focus:ring-[#F2A71B]"
+                  />
+                  <span className="text-xs font-medium text-[#F2F2F2]">
+                    Permite envio pelos Correios (mín. R$ 100,00)
+                  </span>
+                </label>
+              </div>
+
+                            {/* FOTOS ESPECÍFICAS DA OPÇÃO / COR (Até 5 Fotos) */}
               <div className="space-y-2 pt-3 border-t border-[#F2D091]/10">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#F2D091]/80">
                   Fotos para &quot;{v.nome_variacao || v.opcao_venda || 'Opção'}&quot; ({v.imagensUrl.length}/5)

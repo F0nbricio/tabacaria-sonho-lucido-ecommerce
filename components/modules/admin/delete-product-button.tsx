@@ -35,7 +35,7 @@ export function DeleteProductButton({ produtoId, nomeProduto }: DeleteProductBut
         if (erroVar.code === '23503' || erroVar.message?.includes('itens_pedido')) {
           await supabase
             .from('variacoes_produto')
-            .update({ estoque: 0 })
+            .update({ quantidade_estoque: 0 })
             .eq('produto_id', produtoId)
 
           const { error: erroInativar } = await supabase

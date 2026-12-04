@@ -80,7 +80,6 @@ function NavbarContent() {
         const eAdminRole =
           userMetaData.role === 'admin' ||
           appMetaData.role === 'admin' ||
-          Boolean(user.email?.includes('admin')) ||
           isAdminRoute
 
         setEhAdmin(Boolean(eAdminRole))

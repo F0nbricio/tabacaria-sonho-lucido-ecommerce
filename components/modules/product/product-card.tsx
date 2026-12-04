@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ShoppingBag } from 'lucide-react'
@@ -19,6 +20,7 @@ function lerEstoqueVariacao(v?: Record<string, unknown>): number {
 
 export function ProductCard({ produto }: ProductCardProps) {
   const adicionarItem = useCarrinhoStore((state) => state.adicionarItem)
+  const [erroImagem, setErroImagem] = useState(false)
 
   const variacoes = produto.variacoes || []
   const variacaoDisponivel = variacoes.find(
@@ -54,18 +56,19 @@ export function ProductCard({ produto }: ProductCardProps) {
       nomeVariacao: varRaw?.nome_variacao || varRaw?.nomeVariacao || 'Unidade',
       precoUnitario: Number(preco),
       quantidade: 1,
-      imagemUrl: imagemUrl,
+      imagemUrl: erroImagem ? '' : imagemUrl,
     })
   }
 
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-xl bg-[#23402F] border border-[#F2D091]/15 transition-all hover:border-[#F2D091]/30">
       <Link href={`/product/${produto.slug}`} className="relative aspect-square w-full bg-[#1F2120] overflow-hidden">
-        {imagemUrl ? (
+        {imagemUrl && !erroImagem ? (
           <Image
             src={imagemUrl}
             alt={produto.nome}
             fill
+            onError={() => setErroImagem(true)}
             className={`object-cover transition-transform duration-300 ${
               esgotado ? 'opacity-45 grayscale' : 'group-hover:scale-105'
             }`}

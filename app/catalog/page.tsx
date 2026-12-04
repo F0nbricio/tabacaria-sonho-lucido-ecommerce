@@ -5,7 +5,7 @@ import { useState, useEffect, Suspense } from 'react'
 import { criarClienteSupabase } from '@/lib/supabase/client'
 import { ProductCard } from '@/components/modules/product/product-card'
 import { Produto } from '@/types'
-import { Search, SlidersHorizontal, Sparkles, Loader2, PackageX } from 'lucide-react'
+import { Search, SlidersHorizontal, Sparkles, Loader2, PackageX, Tag } from 'lucide-react'
 
 interface CategoriaItem {
   id: string
@@ -34,27 +34,48 @@ function ordenarCategorias(lista: CategoriaItem[]): CategoriaItem[] {
   })
 }
 
+function produtoTemPrecoPromocional(prod: Produto): boolean {
+  const vars = prod.variacoes || []
+  return vars.some((v) => {
+    const raw = v as unknown as {
+      preco_promocional?: number | null
+      precoPromocional?: number | null
+      preco?: number | null
+    }
+    const promo = Number(raw.preco_promocional ?? raw.precoPromocional ?? 0)
+    const normal = Number(raw.preco ?? v.preco ?? 0)
+    return promo > 0 && (normal <= 0 || promo < normal)
+  })
+}
+
 function CatalogoConteudo() {
   const searchParams = useSearchParams()
   const buscaInicialUrl = searchParams?.get('busca') || searchParams?.get('q') || ''
+  const filtroUrl = searchParams?.get('filtro') || ''
+
   const [produtos, setProdutos] = useState<Produto[]>([])
   const [categorias, setCategorias] = useState<CategoriaItem[]>([])
   const [carregando, setCarregando] = useState(true)
   const [categoriaSelecionada, setCategoriaSelecionada] = useState('todas')
+  const [apenasPromocao, setApenasPromocao] = useState(filtroUrl === 'promocao')
+  const [haPromocaoGlobalAtiva, setHaPromocaoGlobalAtiva] = useState(false)
   const [busca, setBusca] = useState(buscaInicialUrl)
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setBusca(buscaInicialUrl)
+      setApenasPromocao(filtroUrl === 'promocao')
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [buscaInicialUrl])
+  }, [buscaInicialUrl, filtroUrl])
+
   const [menuMobileAberto, setMenuMobileAberto] = useState(false)
 
   useEffect(() => {
     async function carregarCatalogo() {
       const supabase = criarClienteSupabase()
 
-      const [resProdutos, resCategorias] = await Promise.all([
+      const [resProdutos, resCategorias, resPromos] = await Promise.all([
         supabase
           .from('produtos')
           .select('id, nome, slug, marca, descricao, categoria_id, categorias_ids, restrito_maioridade, variacoes:variacoes_produto(id, nome_variacao, preco, preco_promocional, quantidade_estoque, imagens)')
@@ -63,7 +84,14 @@ function CatalogoConteudo() {
           .from('categorias')
           .select('id, nome, slug')
           .order('nome', { ascending: true }),
+        supabase
+          .from('promocoes')
+          .select('id')
+          .eq('ativa', true)
+          .limit(1),
       ])
+
+      setHaPromocaoGlobalAtiva(Boolean(!resPromos.error && resPromos.data && resPromos.data.length > 0))
 
       if (resCategorias.data && resCategorias.data.length > 0) {
         setCategorias(ordenarCategorias(resCategorias.data.filter((c: CategoriaItem) => c.nome.trim().toLowerCase() !== 'sedas')))
@@ -93,6 +121,8 @@ function CatalogoConteudo() {
     carregarCatalogo()
   }, [])
 
+  const temAlgumDescontoItem = produtos.some(produtoTemPrecoPromocional)
+
   const produtosFiltrados = produtos.filter((prod) => {
     const raw = prod as unknown as {
       categoria_id?: string
@@ -107,13 +137,18 @@ function CatalogoConteudo() {
     const atendeCategoria =
       categoriaSelecionada === 'todas' || listaCats.includes(categoriaSelecionada)
 
+    const atendePromocao =
+      !apenasPromocao ||
+      produtoTemPrecoPromocional(prod) ||
+      (!temAlgumDescontoItem && haPromocaoGlobalAtiva)
+
     const termoBusca = busca.toLowerCase().trim()
     const atendeBusca =
       !termoBusca ||
       prod.nome.toLowerCase().includes(termoBusca) ||
       (prod.marca && prod.marca.toLowerCase().includes(termoBusca))
 
-    return atendeCategoria && atendeBusca
+    return atendeCategoria && atendePromocao && atendeBusca
   })
 
   const listaMenuCategorias: CategoriaItem[] = [
@@ -165,6 +200,27 @@ function CatalogoConteudo() {
             </div>
 
             <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setApenasPromocao((prev) => !prev)
+                  setMenuMobileAberto(false)
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition-all cursor-pointer ${
+                  apenasPromocao
+                    ? 'border border-[#F2A71B] bg-[#F2A71B]/20 text-[#F2A71B]'
+                    : 'border border-[#F2D091]/15 bg-[#1F2120]/70 text-[#F2F2F2] hover:border-[#F2A71B]/50'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Tag className="h-3.5 w-3.5 text-[#F2A71B]" />
+                  Apenas em Oferta
+                </span>
+                {apenasPromocao && <span className="text-[10px] uppercase">Ativo</span>}
+              </button>
+            </div>
+
+            <div className="space-y-2">
               <div className="flex items-center gap-2 border-b border-[#F2D091]/15 pb-3">
                 <Sparkles className="h-4 w-4 text-[#F2A71B]" />
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#F2F2F2]">
@@ -213,12 +269,13 @@ function CatalogoConteudo() {
               <PackageX className="h-10 w-10 text-[#F2D091]/50 mb-2" />
               <p className="text-sm font-bold text-[#F2F2F2]/90">Nenhum produto encontrado</p>
               <p className="mt-1 text-xs text-[#F2D091]/65">
-                Tente alterar a categoria ou o termo de busca.
+                Tente alterar a categoria, o filtro de oferta ou o termo de busca.
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setCategoriaSelecionada('todas')
+                  setApenasPromocao(false)
                   setBusca('')
                 }}
                 className="mt-4 rounded-xl bg-[#1F2120] px-4 py-2 text-xs font-semibold text-[#F2A71B] hover:bg-[#23402F] transition-colors cursor-pointer"
@@ -238,7 +295,6 @@ function CatalogoConteudo() {
     </div>
   )
 }
-
 
 export default function CatalogPageWrapper() {
   return (

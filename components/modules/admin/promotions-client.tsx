@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { criarClienteSupabase } from '@/lib/supabase/client'
 import {
@@ -36,7 +36,6 @@ export function PromotionsClient({
   const [modalCriarAberta, setModalCriarAberta] = useState(false)
   const [carregando, setCarregando] = useState(false)
 
-  // Formulário de Nova Promoção
   const [titulo, setTitulo] = useState('')
   const [descricao, setDescricao] = useState('')
   const [tipo, setTipo] = useState<Promocao['tipo']>('leve_x_pague_y')
@@ -44,11 +43,20 @@ export function PromotionsClient({
   const [pagueQtd, setPagueQtd] = useState(2)
   const [descontoValor, setDescontoValor] = useState(10)
 
-  // Alternar ON/OFF
+  useEffect(() => {
+    if (!modalCriarAberta) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !carregando) {
+        setModalCriarAberta(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [modalCriarAberta, carregando])
+
   const handleToggleAtiva = async (promo: Promocao) => {
     const novoStatus = !promo.ativa
 
-    // Atualização otimista na tela
     setPromocoes((prev) =>
       prev.map((p) => (p.id === promo.id ? { ...p, ativa: novoStatus } : p))
     )
@@ -65,14 +73,12 @@ export function PromotionsClient({
     } catch (err: unknown) {
       const erroObj = err as { message?: string }
       alert(`Erro ao alterar status: ${erroObj?.message || 'Falha ao salvar'}`)
-      // Reverte em caso de erro
       setPromocoes((prev) =>
         prev.map((p) => (p.id === promo.id ? { ...p, ativa: promo.ativa } : p))
       )
     }
   }
 
-  // Excluir Promoção
   const handleExcluir = async (id: string) => {
     if (!confirm('Deseja realmente remover esta promoção?')) return
 
@@ -90,7 +96,6 @@ export function PromotionsClient({
     }
   }
 
-  // Criar Promoção
   const handleCriarPromocao = async (e: React.FormEvent) => {
     e.preventDefault()
     setCarregando(true)
@@ -139,14 +144,14 @@ export function PromotionsClient({
         </div>
 
         <button
+          type="button"
           onClick={() => setModalCriarAberta(true)}
-          className="flex items-center gap-2 rounded-xl bg-[#F2911B] px-4 py-2.5 text-sm font-bold text-[#1F2120] transition-colors hover:bg-[#F2A71B] shadow-lg shadow-[#F2911B]/25"
+          className="flex items-center gap-2 rounded-xl bg-[#F2911B] px-4 py-2.5 text-sm font-bold text-[#1F2120] transition-colors hover:bg-[#F2A71B] shadow-lg shadow-[#F2911B]/25 cursor-pointer"
         >
           <Plus className="h-5 w-5" /> Criar Promoção
         </button>
       </div>
 
-      {/* Lista de Promoções */}
       {promocoes.length === 0 ? (
         <div className="rounded-2xl bg-[#23402F] border border-[#F2D091]/15 p-12 text-center space-y-3">
           <Sparkles className="mx-auto h-10 w-10 text-[#F2D091]/50" />
@@ -189,11 +194,11 @@ export function PromotionsClient({
                   )}
                 </div>
 
-                {/* Switch ON/OFF */}
                 <button
                   type="button"
                   onClick={() => handleToggleAtiva(promo)}
-                  className="flex items-center gap-1.5 focus:outline-none"
+                  className="flex items-center gap-1.5 focus:outline-none cursor-pointer"
+                  aria-label={promo.ativa ? 'Desativar Promoção' : 'Ativar Promoção'}
                   title={promo.ativa ? 'Desativar Promoção' : 'Ativar Promoção'}
                 >
                   {promo.ativa ? (
@@ -204,7 +209,6 @@ export function PromotionsClient({
                 </button>
               </div>
 
-              {/* Detalhes da Regra */}
               <div className="flex items-center justify-between border-t border-[#F2D091]/15 pt-4 text-xs">
                 <span className="font-semibold text-[#F2D091]/80">
                   Regra:{' '}
@@ -230,8 +234,10 @@ export function PromotionsClient({
                   </span>
 
                   <button
+                    type="button"
                     onClick={() => handleExcluir(promo.id)}
-                    className="p-1.5 text-[#F2D091]/65 hover:text-red-400 transition-colors"
+                    aria-label="Excluir Promoção"
+                    className="p-1.5 text-[#F2D091]/65 hover:text-red-400 transition-colors cursor-pointer"
                     title="Excluir Promoção"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -243,10 +249,19 @@ export function PromotionsClient({
         </div>
       )}
 
-      {/* MODAL PARA CRIAR NOVA PROMOÇÃO */}
       {modalCriarAberta && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !carregando) {
+              setModalCriarAberta(false)
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
           <form
+            role="dialog"
+            aria-modal="true"
+            aria-label="Criar Nova Promoção"
             onSubmit={handleCriarPromocao}
             className="w-full max-w-md rounded-2xl bg-[#23402F] border border-[#F2D091]/15 p-6 space-y-4 shadow-2xl text-left"
           >
@@ -263,7 +278,9 @@ export function PromotionsClient({
                 onChange={(e) => setTitulo(e.target.value)}
                 placeholder="Ex: Leve 3 Pague 2"
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-               id="components-modules-admin-promotions-client-campo-1" name="components-modules-admin-promotions-client-campo-1"/>
+                id="components-modules-admin-promotions-client-campo-1"
+                name="components-modules-admin-promotions-client-campo-1"
+              />
             </div>
 
             <div className="space-y-1">
@@ -276,29 +293,32 @@ export function PromotionsClient({
                 onChange={(e) => setDescricao(e.target.value)}
                 placeholder="Ex: Adicione 3 produtos e o menor valor sai grátis!"
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 p-3 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-               id="components-modules-admin-promotions-client-campo-2" name="components-modules-admin-promotions-client-campo-2"/>
+                id="components-modules-admin-promotions-client-campo-2"
+                name="components-modules-admin-promotions-client-campo-2"
+              />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-4">
+              <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-3">
                 Tipo de Desconto
               </label>
               <select
                 value={tipo}
                 onChange={(e) => setTipo(e.target.value as Promocao['tipo'])}
                 className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-               id="components-modules-admin-promotions-client-campo-3" name="components-modules-admin-promotions-client-campo-3">
+                id="components-modules-admin-promotions-client-campo-3"
+                name="components-modules-admin-promotions-client-campo-3"
+              >
                 <option value="leve_x_pague_y">Leve X, Pague Y (Item mais barato grátis)</option>
                 <option value="desconto_porcentagem">Desconto Percentual (% no total)</option>
                 <option value="desconto_fixo">Desconto Fixo (R$ no total)</option>
               </select>
             </div>
 
-            {/* Campos Dinâmicos segundo o Tipo */}
             {tipo === 'leve_x_pague_y' ? (
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-5">
+                  <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-4">
                     Compre (Qtd)
                   </label>
                   <input
@@ -307,10 +327,12 @@ export function PromotionsClient({
                     value={compreQtd}
                     onChange={(e) => setCompreQtd(parseInt(e.target.value) || 2)}
                     className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                   id="components-modules-admin-promotions-client-campo-4" name="components-modules-admin-promotions-client-campo-4"/>
+                    id="components-modules-admin-promotions-client-campo-4"
+                    name="components-modules-admin-promotions-client-campo-4"
+                  />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-6">
+                  <label className="text-[11px] font-bold text-[#F2D091]/80 uppercase" htmlFor="components-modules-admin-promotions-client-campo-5">
                     Pague (Qtd)
                   </label>
                   <input
@@ -319,7 +341,9 @@ export function PromotionsClient({
                     value={pagueQtd}
                     onChange={(e) => setPagueQtd(parseInt(e.target.value) || 1)}
                     className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                   id="components-modules-admin-promotions-client-campo-5" name="components-modules-admin-promotions-client-campo-5"/>
+                    id="components-modules-admin-promotions-client-campo-5"
+                    name="components-modules-admin-promotions-client-campo-5"
+                  />
                 </div>
               </div>
             ) : (
@@ -334,7 +358,9 @@ export function PromotionsClient({
                   value={descontoValor}
                   onChange={(e) => setDescontoValor(parseFloat(e.target.value) || 0)}
                   className="w-full rounded-xl bg-[#1F2120] border border-[#F2D091]/15 px-4 py-2.5 text-xs text-[#F2F2F2] outline-none focus:border-[#F2A71B]"
-                 id="components-modules-admin-promotions-client-campo-6" name="components-modules-admin-promotions-client-campo-6"/>
+                  id="components-modules-admin-promotions-client-campo-6"
+                  name="components-modules-admin-promotions-client-campo-6"
+                />
               </div>
             )}
 
@@ -342,14 +368,15 @@ export function PromotionsClient({
               <button
                 type="button"
                 onClick={() => setModalCriarAberta(false)}
-                className="w-1/2 rounded-xl bg-[#1F2120] py-2.5 text-xs font-bold text-[#F2F2F2] hover:bg-[#23402F]"
+                disabled={carregando}
+                className="w-1/2 rounded-xl bg-[#1F2120] py-2.5 text-xs font-bold text-[#F2F2F2] hover:bg-[#23402F] cursor-pointer"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={carregando}
-                className="w-1/2 rounded-xl bg-[#F2911B] py-2.5 text-xs font-bold text-[#1F2120] hover:bg-[#F2A71B] disabled:opacity-50"
+                className="w-1/2 rounded-xl bg-[#F2911B] py-2.5 text-xs font-bold text-[#1F2120] hover:bg-[#F2A71B] disabled:opacity-50 cursor-pointer"
               >
                 {carregando ? 'Salvando...' : 'Cadastrar'}
               </button>

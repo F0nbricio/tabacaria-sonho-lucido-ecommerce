@@ -1,7 +1,8 @@
 'use client'
 
+import { useEffect } from 'react'
 import Image from 'next/image'
-import { QrCode, ShieldCheck, Copy, Check } from 'lucide-react'
+import { QrCode, ShieldCheck, Copy, Check, X } from 'lucide-react'
 
 interface ModalPixProps {
   aberto: boolean
@@ -20,11 +21,39 @@ export default function ModalPix({
   onCopiar,
   onFechar,
 }: ModalPixProps) {
+  useEffect(() => {
+    if (!aberto) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onFechar()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [aberto, onFechar])
+
   if (!aberto) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2120]/95 backdrop-blur-md p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#F2D091]/15 bg-[#23402F] p-6 shadow-2xl text-center space-y-6">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onFechar()
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2120]/95 backdrop-blur-md p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pagamento via PIX"
+        className="relative w-full max-w-md rounded-2xl border border-[#F2D091]/15 bg-[#23402F] p-6 shadow-2xl text-center space-y-6"
+      >
+        <button
+          type="button"
+          onClick={onFechar}
+          aria-label="Fechar modal PIX"
+          className="absolute right-4 top-4 rounded-xl p-1.5 text-[#F2D091]/70 hover:bg-[#1F2120] hover:text-[#F2F2F2] transition-colors cursor-pointer"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F2A71B]/15 text-[#F2A71B] border border-[#F2A71B]/25">
           <QrCode className="h-7 w-7" />
         </div>
@@ -49,7 +78,9 @@ export default function ModalPix({
           ) : (
             <div className="flex h-44 w-44 flex-col items-center justify-center rounded-xl bg-[#1F2120] border border-dashed border-[#F2D091]/15 text-[#F2D091]/65 p-4">
               <ShieldCheck className="h-10 w-10 text-[#F2A71B] mb-2" />
-              <span className="text-[11px] text-[#F2D091]/80">PIX de Teste Gerado</span>
+              <span className="text-[11px] text-[#F2D091]/80">
+                Use o código Copia e Cola abaixo para pagar
+              </span>
             </div>
           )}
         </div>
@@ -64,11 +95,13 @@ export default function ModalPix({
               readOnly
               value={copiaECola}
               className="w-full bg-transparent text-xs text-[#F2F2F2]/90 font-mono outline-none px-2 truncate"
-             id="components-modules-modalpix-campo-1" name="components-modules-modalpix-campo-1"/>
+              id="components-modules-modalpix-campo-1"
+              name="components-modules-modalpix-campo-1"
+            />
             <button
               type="button"
               onClick={onCopiar}
-              className="flex items-center gap-1.5 rounded-lg bg-[#F2911B] px-3 py-2 text-xs font-bold text-[#1F2120] transition-colors hover:bg-[#F2A71B] flex-shrink-0"
+              className="flex items-center gap-1.5 rounded-lg bg-[#F2911B] px-3 py-2 text-xs font-bold text-[#1F2120] transition-colors hover:bg-[#F2A71B] flex-shrink-0 cursor-pointer"
             >
               {codigoCopiado ? (
                 <>
@@ -87,7 +120,7 @@ export default function ModalPix({
           <button
             type="button"
             onClick={onFechar}
-            className="w-full rounded-xl bg-[#1F2120] py-3 text-xs font-bold text-[#F2F2F2] transition-colors hover:bg-[#23402F]"
+            className="w-full rounded-xl bg-[#1F2120] py-3 text-xs font-bold text-[#F2F2F2] transition-colors hover:bg-[#23402F] cursor-pointer"
           >
             Acompanhar os Meus Pedidos
           </button>

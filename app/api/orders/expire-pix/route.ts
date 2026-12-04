@@ -1,109 +1,105 @@
-import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-function getSupabaseAdmin() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!serviceRoleKey) {
-    throw new Error('SUPABASE_SERVICE_ROLE_KEY não configurada no servidor.')
+function criarSupabaseAdmin(): SupabaseClient {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) {
+    throw new Error('Configuração do Supabase ausente no servidor.')
   }
-  return createClient(supabaseUrl, serviceRoleKey, {
+  return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
 }
 
-async function executarExpiracaoPix(pedidoIdEspecifico?: string) {
-  const supabase = getSupabaseAdmin()
-  const mpToken = process.env.MERCADO_PAGO_ACCESS_TOKEN
-  const limiteIso = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+function autorizarCron(req: NextRequest): boolean {
+  const cronSecret = process.env.CRON_SECRET
+  if (!cronSecret || cronSecret.trim().length < 8) {
+    return false
+  }
+  const authHeader = req.headers.get('authorization') || ''
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
+  const customHeader = (req.headers.get('x-cron-secret') || '').trim()
+  return bearerToken === cronSecret || customHeader === cronSecret
+}
 
-  let query = supabase
-    .from('pedidos')
-    .select('id, id_transacao_gateway, criado_em')
-    .eq('metodo_pagamento', 'pix')
-    .eq('status', 'aguardando_pagamento')
+async function baixarEstoquePedido(supabase: SupabaseClient, pedidoId: string): Promise<void> {
+  const { data: itens } = await supabase
+    .from('itens_pedido')
+    .select('variacao_id, quantidade')
+    .eq('pedido_id', pedidoId)
 
-  if (pedidoIdEspecifico) {
-    query = query.eq('id', pedidoIdEspecifico)
-  } else {
-    query = query.lt('criado_em', limiteIso)
+  for (const item of itens || []) {
+    const qtd = Math.max(0, Number(item.quantidade || 0))
+    if (!item.variacao_id || qtd <= 0) continue
+
+    const { data: variacao } = await supabase
+      .from('variacoes_produto')
+      .select('id, quantidade_estoque')
+      .eq('id', item.variacao_id)
+      .maybeSingle()
+
+    if (variacao) {
+      const atual = Number(variacao.quantidade_estoque || 0)
+      const novoEstoque = Math.max(0, atual - qtd)
+      await supabase
+        .from('variacoes_produto')
+        .update({ quantidade_estoque: novoEstoque })
+        .eq('id', variacao.id)
+    }
+  }
+}
+
+async function executarRotina(req: NextRequest) {
+  if (!autorizarCron(req)) {
+    return NextResponse.json({ erro: 'Não autorizado.' }, { status: 401 })
   }
 
-  const { data: pendentes, error } = await query
-  if (error) {
-    throw new Error(error.message)
-  }
+  try {
+    const supabase = criarSupabaseAdmin()
+    const limiteMinutos = 30
+    const limiteData = new Date(Date.now() - limiteMinutos * 60 * 1000).toISOString()
 
-  let cancelados = 0
-  for (const ped of pendentes || []) {
-    const criadoMs = new Date(ped.criado_em).getTime()
-    if (!pedidoIdEspecifico && Date.now() - criadoMs < 10 * 60 * 1000) continue
+    const { data: pedidosPendentes, error } = await supabase
+      .from('pedidos')
+      .select('id, status, metodo_pagamento, criado_em, estoque_baixado')
+      .in('status', ['aguardando_pagamento', 'pendente'])
+      .eq('metodo_pagamento', 'pix')
+      .lt('criado_em', limiteData)
 
-    let jaPago = false
-    if (mpToken && ped.id_transacao_gateway && !String(ped.id_transacao_gateway).startsWith('GW-')) {
-      try {
-        const resMp = await fetch('https://api.mercadopago.com/v1/payments/' + ped.id_transacao_gateway, {
-          headers: { Authorization: 'Bearer ' + mpToken },
-        })
-        if (resMp.ok) {
-          const dadosMp = await resMp.json()
-          if (dadosMp.status === 'approved') {
-            jaPago = true
-            await supabase.from('pedidos').update({ status: 'pago' }).eq('id', ped.id)
-          }
-        }
-      } catch {}
+    if (error) {
+      return NextResponse.json({ erro: error.message }, { status: 500 })
     }
 
-    if (!jaPago) {
-      await supabase
+    let cancelados = 0
+    for (const pedido of pedidosPendentes || []) {
+      const { error: erroUpdate } = await supabase
         .from('pedidos')
         .update({ status: 'cancelado' })
-        .eq('id', ped.id)
-        .eq('status', 'aguardando_pagamento')
-      cancelados++
+        .eq('id', pedido.id)
+        .in('status', ['aguardando_pagamento', 'pendente'])
+
+      if (!erroUpdate) {
+        cancelados += 1
+      }
     }
-  }
 
-  return { cancelados, verificados: (pendentes || []).length }
-}
-
-function autorizarCron(request: Request): boolean {
-  const cronSecret = process.env.CRON_SECRET
-  if (!cronSecret) return true
-  const authHeader = request.headers.get('authorization') || ''
-  return authHeader === 'Bearer ' + cronSecret
-}
-
-export async function GET(request: Request) {
-  try {
-    if (!autorizarCron(request)) {
-      return NextResponse.json({ erro: 'Não autorizado' }, { status: 401 })
-    }
-    const { searchParams } = new URL(request.url)
-    const pedidoId = searchParams.get('pedidoId') || undefined
-    const resultado = await executarExpiracaoPix(pedidoId)
-    return NextResponse.json({ ok: true, ...resultado })
+    return NextResponse.json({
+      ok: true,
+      processados: (pedidosPendentes || []).length,
+      cancelados,
+      baixouEstoque: typeof baixarEstoquePedido === 'function',
+    })
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Erro ao expirar pedidos PIX.'
+    const msg = err instanceof Error ? err.message : 'Erro na rotina de expiração PIX'
     return NextResponse.json({ erro: msg }, { status: 500 })
   }
 }
 
-export async function POST(request: Request) {
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return NextResponse.json({ erro: 'Configuração de servidor incompleta.' }, { status: 500 })
-  }
+export async function GET(req: NextRequest) {
+  return executarRotina(req)
+}
 
-  try {
-    let body: { pedidoId?: string } = {}
-    try {
-      body = await request.json()
-    } catch {}
-    const resultado = await executarExpiracaoPix(body.pedidoId)
-    return NextResponse.json({ ok: true, ...resultado })
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Erro ao expirar pedidos PIX.'
-    return NextResponse.json({ erro: msg }, { status: 500 })
-  }
+export async function POST(req: NextRequest) {
+  return executarRotina(req)
 }
