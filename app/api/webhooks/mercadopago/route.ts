@@ -66,6 +66,7 @@ function validarAssinaturaMercadoPago(request: Request, dataId: string): boolean
   return crypto.timingSafeEqual(bufRecebida, bufEsperada)
 }
 
+
 export async function POST(request: Request) {
   try {
     const { searchParams } = new URL(request.url)

@@ -97,7 +97,22 @@ async function executarRotina(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  return executarRotina(req)
+  try {
+    // CRON_SECRET_GUARD
+    const cronSecret = process.env.CRON_SECRET
+    if (cronSecret) {
+      const authHeader = req.headers.get('authorization') || ''
+      const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
+      const querySecret = new URL(req.url).searchParams.get('secret') || ''
+      if (bearer !== cronSecret && querySecret !== cronSecret) {
+        return NextResponse.json({ erro: 'Não autorizado' }, { status: 401 })
+      }
+    }
+
+    return await executarRotina(req)
+  } catch {
+    return NextResponse.json({ erro: 'Erro ao processar rotina de expiração PIX' }, { status: 500 })
+  }
 }
 
 export async function POST(req: NextRequest) {
